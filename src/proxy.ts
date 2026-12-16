@@ -5,6 +5,7 @@ import { getToken } from "next-auth/jwt";
 // Proteção central das áreas restritas:
 //  - /admin/*    -> ADMIN (FISCAL pode acessar somente /admin/fiscal)
 //  - /provider/* -> PROVIDER
+//  - /marketplace/orders -> CLIENT
 export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
 
@@ -19,7 +20,9 @@ export async function proxy(req: NextRequest) {
   const role = token.role as string | undefined;
   let allowed: string[];
 
-  if (pathname.startsWith("/admin")) {
+  if (pathname.startsWith("/marketplace/orders")) {
+    allowed = ["CLIENT"];
+  } else if (pathname.startsWith("/admin")) {
     allowed = pathname.startsWith("/admin/fiscal") ? ["ADMIN", "FISCAL"] : ["ADMIN"];
   } else {
     allowed = ["PROVIDER"];
@@ -34,5 +37,5 @@ export async function proxy(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/admin/:path*", "/provider/:path*"],
+  matcher: ["/admin/:path*", "/provider/:path*", "/marketplace/orders"],
 };

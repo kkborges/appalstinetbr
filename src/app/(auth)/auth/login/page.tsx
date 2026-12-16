@@ -46,7 +46,10 @@ export default function LoginPage() {
           title: "Login realizado com sucesso",
           description: "Redirecionando...",
         });
-        router.push("/");
+        // Respeita ?redirect= somente para caminhos internos (evita open redirect)
+        const wanted = new URLSearchParams(window.location.search).get("redirect");
+        const target = wanted && wanted.startsWith("/") && !wanted.startsWith("//") ? wanted : "/";
+        router.push(target);
         router.refresh();
       }
     } catch {

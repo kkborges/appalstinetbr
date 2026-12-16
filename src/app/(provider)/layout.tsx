@@ -7,6 +7,7 @@ import { useSession, signOut } from "next-auth/react";
 import {
   LayoutDashboard,
   Package,
+  ShoppingBag,
   Users,
   Megaphone,
   Settings,
@@ -18,6 +19,7 @@ import { Button } from "@/components/ui/button";
 const menuItems = [
   { href: "/provider/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/provider/products", label: "Produtos", icon: Package },
+  { href: "/provider/orders", label: "Pedidos", icon: ShoppingBag },
   { href: "/provider/users", label: "Usuários", icon: Users },
   { href: "/provider/campaigns", label: "Campanhas", icon: Megaphone },
   { href: "/provider/settings", label: "Configurações", icon: Settings },

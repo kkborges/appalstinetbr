@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useSession } from "next-auth/react";
+import { useSession, signOut } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { MapView } from "@/components/maps/map-view";
 import { Button } from "@/components/ui/button";
@@ -116,18 +116,26 @@ export default function ClientPage() {
               {session ? (
                 <>
                   <span className="text-sm">Olá, {session.user.name}</span>
-                  <Button
-                    variant="outline"
-                    onClick={() => router.push("/api/auth/signout")}
-                  >
+                  {session.user.role === "CLIENT" && (
+                    <Button variant="ghost" onClick={() => router.push("/marketplace/orders")}>
+                      Meus pedidos
+                    </Button>
+                  )}
+                  <Button variant="ghost" onClick={() => router.push("/marketplace/cart")}>
+                    Carrinho
+                  </Button>
+                  <Button variant="outline" onClick={() => signOut({ callbackUrl: "/" })}>
                     Sair
                   </Button>
                 </>
               ) : (
                 <>
+                  <Button variant="ghost" onClick={() => router.push("/marketplace/cart")}>
+                    Carrinho
+                  </Button>
                   <Button
                     variant="outline"
-                    onClick={() => router.push("/auth/login")}
+                    onClick={() => router.push("/auth/login?redirect=/marketplace")}
                   >
                     Entrar
                   </Button>
@@ -244,6 +252,14 @@ export default function ClientPage() {
                         {provider.description}
                       </p>
                     )}
+
+                    <Button
+                      size="sm"
+                      className="mb-2 w-full"
+                      onClick={() => router.push(`/marketplace/provider/${provider.id}`)}
+                    >
+                      Ver produtos e pedir
+                    </Button>
 
                     <div className="flex gap-2">
                       {provider.phone && (
