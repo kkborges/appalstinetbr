@@ -40,6 +40,7 @@ export async function GET(request: Request) {
 
     const providers = await prisma.provider.findMany({
       where: {
+        user: { isActive: true },
         latitude: { gte: latitude - dLat, lte: latitude + dLat },
         longitude: { gte: longitude - dLon, lte: longitude + dLon },
         ...(categoryId ? { categories: { some: { categoryId } } } : {}),
@@ -60,7 +61,7 @@ export async function GET(request: Request) {
     });
 
     const result = providers
-      .map(({ reviews, ...provider }) => {
+      .map(({ reviews, document: _document, userId: _userId, ...provider }) => {
         const avgRating = reviews.length
           ? reviews.reduce((sum: number, r: { rating: number }) => sum + r.rating, 0) /
             reviews.length

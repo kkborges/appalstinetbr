@@ -4,18 +4,7 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { getProviderContext } from "@/lib/api-auth";
 import { z } from "zod";
-
-const productSchema = z.object({
-  name: z.string().min(3, "Nome deve ter no mínimo 3 caracteres"),
-  description: z.string().min(10, "Descrição deve ter no mínimo 10 caracteres"),
-  price: z.number().positive("Preço deve ser positivo"),
-  categoryId: z.string(),
-  subcategoryId: z.string().optional(),
-  images: z.array(z.string()).min(1, "Adicione pelo menos uma imagem"),
-  hasStock: z.boolean().default(false),
-  stock: z.number().optional(),
-  isFeatured: z.boolean().default(false),
-});
+import { productSchema } from "@/lib/product-schema";
 
 export async function GET(request: Request) {
   try {
@@ -25,6 +14,7 @@ export async function GET(request: Request) {
 
     const where: any = {
       isActive: true,
+      provider: { user: { isActive: true } }, // fornecedor desativado não aparece
     };
 
     if (providerId) {
@@ -133,6 +123,10 @@ export async function POST(request: Request) {
         { error: error.errors[0].message },
         { status: 400 }
       );
+    }
+
+    if ((error as { code?: string })?.code === "P2003") {
+      return NextResponse.json({ error: "Categoria ou subcategoria inválida" }, { status: 400 });
     }
 
     console.error("Product creation error:", error);

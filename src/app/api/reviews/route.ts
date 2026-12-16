@@ -1,70 +1,52 @@
 import { NextResponse } from "next/server";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { requireRole } from "@/lib/api-auth";
 import { z } from "zod";
 
 const reviewSchema = z.object({
-  providerId: z.string(),
-  orderId: z.string().optional(),
-  rating: z.number().min(1).max(5),
-  comment: z.string().optional(),
-  images: z.array(z.string()).optional(),
+  orderId: z.string().min(1, "Informe o pedido que está sendo avaliado"),
+  rating: z.number().int("A nota deve ser um número inteiro").min(1).max(5),
+  comment: z.string().trim().max(1000).optional(),
 });
 
+// Somente o cliente que recebeu o pedido pode avaliar, uma vez por pedido
 export async function POST(request: Request) {
   try {
-    const session = await getServerSession(authOptions);
+    const guard = await requireRole("CLIENT");
+    if (guard.error) return guard.error;
+    const { session } = guard;
 
-    if (!session) {
-      return NextResponse.json({ error: "Não autenticado" }, { status: 401 });
-    }
+    const data = reviewSchema.parse(await request.json().catch(() => null));
 
-    const body = await request.json();
-    const validatedData = reviewSchema.parse(body);
-
-    // Check if user already reviewed this provider
-    const existingReview = await prisma.review.findFirst({
-      where: {
-        clientId: session.user.id,
-        providerId: validatedData.providerId,
-        ...(validatedData.orderId && { orderId: validatedData.orderId }),
-      },
+    const order = await prisma.order.findFirst({
+      where: { id: data.orderId, clientId: session.user.id },
+      include: { review: { select: { id: true } } },
     });
-
-    if (existingReview) {
-      return NextResponse.json(
-        { error: "Você já avaliou este fornecedor" },
-        { status: 400 }
-      );
+    if (!order) return NextResponse.json({ error: "Pedido não encontrado" }, { status: 404 });
+    if (order.status !== "DELIVERED") {
+      return NextResponse.json({ error: "Você só pode avaliar pedidos já entregues" }, { status: 409 });
+    }
+    if (order.review) {
+      return NextResponse.json({ error: "Este pedido já foi avaliado" }, { status: 409 });
     }
 
     const review = await prisma.review.create({
       data: {
         clientId: session.user.id,
-        providerId: validatedData.providerId,
-        orderId: validatedData.orderId,
-        rating: validatedData.rating,
-        comment: validatedData.comment,
-        images: validatedData.images || [],
-        isApproved: true, // Auto-approve for now
+        providerId: order.providerId, // o fornecedor vem do pedido, nunca do cliente
+        orderId: order.id,
+        rating: data.rating,
+        comment: data.comment || null,
+        isApproved: true,
       },
-      include: {
-        client: {
-          select: {
-            name: true,
-            image: true,
-          },
-        },
-      },
+      include: { client: { select: { name: true, image: true } } },
     });
 
     return NextResponse.json({ review }, { status: 201 });
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return NextResponse.json({ error: error.errors[0].message }, { status: 400 });
+      return NextResponse.json({ error: error.issues[0]?.message ?? "Dados inválidos" }, { status: 400 });
     }
-
     console.error("Review creation error:", error);
     return NextResponse.json({ error: "Erro ao criar avaliação" }, { status: 500 });
   }

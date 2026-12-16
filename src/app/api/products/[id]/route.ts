@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { getProviderContext } from "@/lib/api-auth";
+import { productUpdateSchema } from "@/lib/product-schema";
 
 export async function GET(
   request: Request,
@@ -90,16 +91,28 @@ export async function PATCH(
       );
     }
 
-    const body = await request.json();
+    // Whitelist de campos: impede alterar providerId, slug, id etc. (mass assignment)
+    const parsed = productUpdateSchema.safeParse(await request.json().catch(() => null));
+    if (!parsed.success) {
+      return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "Dados inválidos" }, { status: 400 });
+    }
 
-    const product = await prisma.product.update({
-      where: { id },
-      data: body,
-      include: {
-        category: true,
-        subcategory: true,
-      },
-    });
+    let product;
+    try {
+      product = await prisma.product.update({
+        where: { id },
+        data: parsed.data,
+        include: {
+          category: true,
+          subcategory: true,
+        },
+      });
+    } catch (error) {
+      if ((error as { code?: string })?.code === "P2003") {
+        return NextResponse.json({ error: "Categoria ou subcategoria inválida" }, { status: 400 });
+      }
+      throw error;
+    }
 
     return NextResponse.json({ product });
   } catch (error) {
