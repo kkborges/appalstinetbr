@@ -900,5 +900,15 @@ CLOUDINARY_API_SECRET=""
 - Corrigidos na validação: `</div>` sobrando no dashboard do fornecedor (não compilava), `prisma` sem import em `POST /api/categories`, `allowedDevOrigins` no lugar errado, hydration (#418) em 4 páginas, páginas `/admin` e `/provider` abertas a anônimos
 - `POST /api/categories` agora exige sessão ADMIN (401/403 caso contrário)
 - Matriz de acesso testada para anônimo, CLIENT, PROVIDER, ADMIN e FISCAL
-- **Não validado** (sem PostgreSQL no ambiente): login real, `/api/products`, `/provider/products`, pedidos, avaliações
+- **Validado com PostgreSQL 16 + PostGIS real** (seed, login pela interface, cadastro de cliente, CRUD de produtos via API, regras de papel, busca por localização)
+- **Ainda não validado:** checkout/pedidos de ponta a ponta, avaliações, upload de imagem (Cloudinary), tiles do mapa
 - Continuam só UI/mock: todos os CRUDs de admin/fornecedor listados acima
+
+### Correções da validação com banco real
+- `/api/categories` (GET) e `/api/providers/search` ainda devolviam dados mock: agora usam Prisma
+- `POST /api/categories`: validação de nome/slug e 409 para duplicata (antes 500)
+- Cadastro público não aceita mais `role: FISCAL` (qualquer pessoa conseguia se tornar Fiscal); só CLIENT e PROVIDER
+- `/provider/products` e `/provider/products/new` redirecionavam sem motivo: o guard rodava antes de a sessão carregar (`session` indefinida) e mandava para `/`
+- Edição de produto é `PATCH /api/products/[id]` (não PUT)
+- Observação: a Loja Demo (seed) fica a ~2,6 km da localização padrão (Av. Paulista), fora do raio padrão de 2 km
+- Credenciais do seed (somente desenvolvimento): admin@marketplace.com / admin123 · fornecedor@marketplace.com / provider123

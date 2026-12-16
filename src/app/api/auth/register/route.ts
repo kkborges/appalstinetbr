@@ -10,7 +10,7 @@ const registerSchema = z.object({
   password: z.string().min(6, "Senha deve ter no mínimo 6 caracteres"),
   phone: z.string().optional(),
   document: z.string().optional(),
-  role: z.enum(["CLIENT", "PROVIDER", "FISCAL"]).default("CLIENT"),
+  role: z.enum(["CLIENT", "PROVIDER"]).default("CLIENT"),
 });
 
 export async function POST(request: Request) {

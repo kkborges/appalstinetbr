@@ -33,7 +33,7 @@ export default function NewProductPage() {
   useEffect(() => {
     if (status === "unauthenticated") {
       router.push("/auth/login");
-    } else if (session?.user.role !== "PROVIDER") {
+    } else if (status === "authenticated" && session?.user?.role !== "PROVIDER") {
       router.push("/");
     } else {
       loadCategories();

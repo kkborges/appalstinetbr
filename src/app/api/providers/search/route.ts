@@ -1,68 +1,81 @@
 import { NextResponse } from "next/server";
-import { mockProviders, calculateDistance, calculateAvgRating } from "@/lib/mock-data";
+import { prisma } from "@/lib/prisma";
+
+function haversineKm(lat1: number, lon1: number, lat2: number, lon2: number) {
+  const R = 6371;
+  const toRad = (d: number) => (d * Math.PI) / 180;
+  const dLat = toRad(lat2 - lat1);
+  const dLon = toRad(lon2 - lon1);
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
 
 export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
-    const latitude = parseFloat(searchParams.get("latitude") || "0");
-    const longitude = parseFloat(searchParams.get("longitude") || "0");
-    const radius = parseFloat(searchParams.get("radius") || "2"); // default 2km
+    const latitude = parseFloat(searchParams.get("latitude") || "");
+    const longitude = parseFloat(searchParams.get("longitude") || "");
+    const radius = parseFloat(searchParams.get("radius") || "2"); // km
     const categoryId = searchParams.get("categoryId");
     const query = searchParams.get("query");
 
-    if (!latitude || !longitude) {
+    if (Number.isNaN(latitude) || Number.isNaN(longitude)) {
       return NextResponse.json(
         { error: "Latitude e longitude são obrigatórias" },
         { status: 400 }
       );
     }
-
-    // Using mock data temporarily (remove when database is ready)
-    let providers = mockProviders;
-
-    // Filter by category if specified
-    if (categoryId) {
-      providers = providers.filter((p) =>
-        p.categories.some((c) => c.categoryId === categoryId)
+    if (!(radius > 0) || radius > 100) {
+      return NextResponse.json(
+        { error: "Raio deve estar entre 0 e 100 km" },
+        { status: 400 }
       );
     }
 
-    // Filter by search query if specified
-    if (query) {
-      const lowerQuery = query.toLowerCase();
-      providers = providers.filter(
-        (p) =>
-          p.tradeName.toLowerCase().includes(lowerQuery) ||
-          p.legalName.toLowerCase().includes(lowerQuery) ||
-          p.description.toLowerCase().includes(lowerQuery)
-      );
-    }
+    // Pré-filtro por caixa geográfica (usa o índice lat/long); distância exata depois
+    const dLat = radius / 111;
+    const dLon = radius / (111 * Math.max(Math.cos((latitude * Math.PI) / 180), 0.01));
 
-    // Calculate distance and add average rating
-    const providersWithDistance = providers
-      .map((provider) => {
-        const distance = calculateDistance(
-          latitude,
-          longitude,
-          provider.latitude,
-          provider.longitude
-        );
+    const providers = await prisma.provider.findMany({
+      where: {
+        latitude: { gte: latitude - dLat, lte: latitude + dLat },
+        longitude: { gte: longitude - dLon, lte: longitude + dLon },
+        ...(categoryId ? { categories: { some: { categoryId } } } : {}),
+        ...(query
+          ? {
+              OR: [
+                { tradeName: { contains: query, mode: "insensitive" } },
+                { legalName: { contains: query, mode: "insensitive" } },
+                { description: { contains: query, mode: "insensitive" } },
+              ],
+            }
+          : {}),
+      },
+      include: {
+        categories: { include: { category: true } },
+        reviews: { where: { isApproved: true }, select: { rating: true } },
+      },
+    });
 
-        const avgRating = calculateAvgRating(provider.id);
-
+    const result = providers
+      .map(({ reviews, ...provider }) => {
+        const avgRating = reviews.length
+          ? reviews.reduce((sum: number, r: { rating: number }) => sum + r.rating, 0) /
+            reviews.length
+          : 0;
         return {
           ...provider,
-          distance,
+          distance: haversineKm(latitude, longitude, provider.latitude, provider.longitude),
           avgRating,
+          _count: { reviews: reviews.length },
         };
       })
-      .filter((provider) => provider.distance <= radius)
+      .filter((p) => p.distance <= radius)
       .sort((a, b) => a.distance - b.distance);
 
-    return NextResponse.json({
-      providers: providersWithDistance,
-      total: providersWithDistance.length,
-    });
+    return NextResponse.json({ providers: result, total: result.length });
   } catch (error) {
     console.error("Search error:", error);
     return NextResponse.json(
