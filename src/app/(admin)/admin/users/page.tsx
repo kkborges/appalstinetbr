@@ -126,7 +126,7 @@ export default function UsersPage() {
                       <td className="py-4 px-4">
                         <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${statusConfig.color}`}>{statusConfig.label}</span>
                       </td>
-                      <td className="py-4 px-4 text-sm text-gray-700">{new Date(user.registeredAt).toLocaleDateString('pt-BR')}</td>
+                      <td className="py-4 px-4 text-sm text-gray-700">{new Date(user.registeredAt).toLocaleDateString('pt-BR', { timeZone: 'UTC' })}</td>
                       <td className="py-4 px-4">
                         <div className="flex justify-end gap-2">
                           <Button variant="ghost" size="sm"><Edit className="h-4 w-4" /></Button>

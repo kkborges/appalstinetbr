@@ -82,7 +82,7 @@ export default function AdminDashboardPage() {
             <Users className="h-4 w-4 text-green-600" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{stats.users.total.toLocaleString()}</div>
+            <div className="text-2xl font-bold">{stats.users.total.toLocaleString('pt-BR')}</div>
             <div className="flex items-center gap-2 mt-1">
               <span className={`text-xs flex items-center gap-1 ${stats.users.growth > 0 ? 'text-green-600' : 'text-red-600'}`}>
                 {stats.users.growth > 0 ? <TrendingUp className="h-3 w-3" /> : <TrendingDown className="h-3 w-3" />}
@@ -91,7 +91,7 @@ export default function AdminDashboardPage() {
               <span className="text-xs text-muted-foreground">vs mês anterior</span>
             </div>
             <div className="mt-3 text-xs text-gray-600">
-              <div>{stats.users.active.toLocaleString()} ativos • {stats.users.inactive} inativos</div>
+              <div>{stats.users.active.toLocaleString('pt-BR')} ativos • {stats.users.inactive} inativos</div>
             </div>
           </CardContent>
         </Card>
@@ -102,7 +102,7 @@ export default function AdminDashboardPage() {
             <ShoppingCart className="h-4 w-4 text-orange-600" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{stats.orders.total.toLocaleString()}</div>
+            <div className="text-2xl font-bold">{stats.orders.total.toLocaleString('pt-BR')}</div>
             <div className="flex items-center gap-2 mt-1">
               <span className={`text-xs flex items-center gap-1 ${stats.orders.growth > 0 ? 'text-green-600' : 'text-red-600'}`}>
                 {stats.orders.growth > 0 ? <TrendingUp className="h-3 w-3" /> : <TrendingDown className="h-3 w-3" />}
@@ -111,7 +111,7 @@ export default function AdminDashboardPage() {
               <span className="text-xs text-muted-foreground">vs mês anterior</span>
             </div>
             <div className="mt-3 text-xs text-gray-600">
-              <div>{stats.orders.pending} pendentes • {stats.orders.completed.toLocaleString()} concluídos</div>
+              <div>{stats.orders.pending} pendentes • {stats.orders.completed.toLocaleString('pt-BR')} concluídos</div>
             </div>
           </CardContent>
         </Card>
@@ -231,7 +231,7 @@ export default function AdminDashboardPage() {
                     <tr key={index} className="border-b hover:bg-gray-50">
                       <td className="py-4 px-4 font-medium text-gray-900">{category.name}</td>
                       <td className="py-4 px-4 text-gray-700">{category.providers}</td>
-                      <td className="py-4 px-4 text-gray-700">{category.orders.toLocaleString()}</td>
+                      <td className="py-4 px-4 text-gray-700">{category.orders.toLocaleString('pt-BR')}</td>
                       <td className="py-4 px-4 text-gray-700">
                         R$ {category.revenue.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
                       </td>

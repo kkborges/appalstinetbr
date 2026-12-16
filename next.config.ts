@@ -17,11 +17,7 @@ const nextConfig: NextConfig = {
     ],
   },
   // Allow access from local network IPs during development
-  ...(process.env.NODE_ENV === "development" && {
-    experimental: {
-      allowedDevOrigins: ["192.168.0.20:3000"],
-    },
-  }),
+  allowedDevOrigins: ["192.168.0.20"],
 };
 
 export default nextConfig;

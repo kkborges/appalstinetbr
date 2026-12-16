@@ -187,7 +187,6 @@ export default function ProviderDashboard() {
             </p>
           </CardContent>
         </Card>
-      </div>
     </div>
   );
 }

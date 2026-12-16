@@ -391,7 +391,7 @@ export default function ProvidersPage() {
                 <div>
                   <label className="text-sm font-medium text-gray-700">Data de Cadastro</label>
                   <p className="mt-1 text-sm text-gray-900">
-                    {new Date(selectedProvider.registeredAt).toLocaleDateString('pt-BR')}
+                    {new Date(selectedProvider.registeredAt).toLocaleDateString('pt-BR', { timeZone: 'UTC' })}
                   </p>
                 </div>
                 <div>

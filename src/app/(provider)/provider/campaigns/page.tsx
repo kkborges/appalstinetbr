@@ -165,10 +165,10 @@ export default function CampaignsPage() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              {campaigns.reduce((sum, c) => sum + c.clicks, 0).toLocaleString()}
+              {campaigns.reduce((sum, c) => sum + c.clicks, 0).toLocaleString('pt-BR')}
             </div>
             <p className="text-xs text-muted-foreground">
-              {campaigns.reduce((sum, c) => sum + c.impressions, 0).toLocaleString()} impressões
+              {campaigns.reduce((sum, c) => sum + c.impressions, 0).toLocaleString('pt-BR')} impressões
             </p>
           </CardContent>
         </Card>
@@ -232,8 +232,8 @@ export default function CampaignsPage() {
                         </td>
                         <td className="py-4 px-4">
                           <div className="text-sm text-gray-700">
-                            <div>{new Date(campaign.startDate).toLocaleDateString("pt-BR")}</div>
-                            <div className="text-gray-500">até {new Date(campaign.endDate).toLocaleDateString("pt-BR")}</div>
+                            <div>{new Date(campaign.startDate).toLocaleDateString("pt-BR", { timeZone: "UTC" })}</div>
+                            <div className="text-gray-500">até {new Date(campaign.endDate).toLocaleDateString("pt-BR", { timeZone: "UTC" })}</div>
                           </div>
                         </td>
                         <td className="py-4 px-4">
@@ -256,8 +256,8 @@ export default function CampaignsPage() {
                         </td>
                         <td className="py-4 px-4">
                           <div className="text-sm text-gray-700">
-                            <div>{campaign.impressions.toLocaleString()} impressões</div>
-                            <div>{campaign.clicks.toLocaleString()} cliques</div>
+                            <div>{campaign.impressions.toLocaleString('pt-BR')} impressões</div>
+                            <div>{campaign.clicks.toLocaleString('pt-BR')} cliques</div>
                             <div className="text-gray-500">CTR: {ctr}%</div>
                           </div>
                         </td>

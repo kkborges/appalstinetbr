@@ -120,7 +120,7 @@ export default function AnalyticsPage() {
                     <div className="bg-blue-600 h-2.5 rounded-full" style={{ width: `${category.share}%` }} />
                   </div>
                   <div className="flex items-center justify-between mt-1">
-                    <span className="text-xs text-gray-500">{category.orders.toLocaleString()} pedidos</span>
+                    <span className="text-xs text-gray-500">{category.orders.toLocaleString('pt-BR')} pedidos</span>
                     <span className="text-xs text-gray-500">{category.share}%</span>
                   </div>
                 </div>

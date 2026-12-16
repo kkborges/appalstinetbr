@@ -293,8 +293,7 @@ enum Role {
 
 ### Proteção de Rotas:
 - ✅ Provider dashboard: verifica se user.role === "PROVIDER"
-- ✅ Admin pages: precisa implementar verificação
-- ⚠️ **Middleware global:** NÃO IMPLEMENTADO
+- ✅ **Proxy global (`src/proxy.ts`):** `/admin/*` só ADMIN (FISCAL em `/admin/fiscal`), `/provider/*` só PROVIDER; anônimo vai para o login
 - ⚠️ Proteção de API routes: NÃO IMPLEMENTADA
 
 ---
@@ -814,8 +813,8 @@ Todos em `src/components/ui/`:
 ## 🐛 BUGS CONHECIDOS
 
 ### ✅ RESOLVIDOS
-1. ✅ Hydration error em números formatados (toLocaleString)
-   - **Solução:** suppressHydrationWarning
+1. ✅ Hydration error em números/datas (toLocaleString)
+   - **Solução:** locale fixo `pt-BR` em todas as chamadas e `timeZone: 'UTC'` em datas sem hora (validado com navegador pt-BR)
 2. ✅ Provider dashboard redirectionando para home
    - **Solução:** Remover redirect loop, verificar role corretamente
 3. ✅ Leaflet "Map container already initialized"
@@ -824,9 +823,6 @@ Todos em `src/components/ui/`:
    - **Solução:** Fallback para São Paulo
 
 ### ⚠️ PENDENTES
-1. ⚠️ Hydration errors em outras páginas com toLocaleString
-   - **Arquivos:** admin/dashboard, admin/analytics, provider/users
-   - **Solução:** Aplicar suppressHydrationWarning ou ClientOnly
 2. ⚠️ Sem validação de formulários
 3. ⚠️ Sem tratamento de erros nas APIs
 4. ⚠️ Sem loading states
@@ -894,3 +890,15 @@ CLOUDINARY_API_SECRET=""
 **Última atualização:** 21/11/2025
 **Desenvolvido por:** Claude (Anthropic)
 **Versão:** 0.9.0-alpha
+
+
+---
+
+## ✅ VALIDAÇÃO (build + execução)
+
+- `tsc --noEmit`: sem erros · `next build`: 27 rotas OK
+- Corrigidos na validação: `</div>` sobrando no dashboard do fornecedor (não compilava), `prisma` sem import em `POST /api/categories`, `allowedDevOrigins` no lugar errado, hydration (#418) em 4 páginas, páginas `/admin` e `/provider` abertas a anônimos
+- `POST /api/categories` agora exige sessão ADMIN (401/403 caso contrário)
+- Matriz de acesso testada para anônimo, CLIENT, PROVIDER, ADMIN e FISCAL
+- **Não validado** (sem PostgreSQL no ambiente): login real, `/api/products`, `/provider/products`, pedidos, avaliações
+- Continuam só UI/mock: todos os CRUDs de admin/fornecedor listados acima
