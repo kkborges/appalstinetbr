@@ -9,6 +9,16 @@ export async function POST(request: Request) {
     if (!session) {
       return NextResponse.json({ error: "Não autenticado" }, { status: 401 });
     }
+    // Clientes não enviam imagens; limita o uso (e o custo) a fornecedores, fiscais e admins
+    if (session.user.role === "CLIENT") {
+      return NextResponse.json({ error: "Acesso negado" }, { status: 403 });
+    }
+    if (!process.env.CLOUDINARY_CLOUD_NAME) {
+      return NextResponse.json(
+        { error: "Envio de imagens não configurado no servidor (CLOUDINARY_CLOUD_NAME)." },
+        { status: 503 }
+      );
+    }
 
     const formData = await request.formData();
     const file = formData.get("file") as File;

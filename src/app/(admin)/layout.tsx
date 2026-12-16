@@ -16,19 +16,21 @@ import {
   TrendingUp
 } from "lucide-react";
 
-const menuItems = [
-  { href: "/admin/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/admin/providers", label: "Fornecedores", icon: Store },
-  { href: "/admin/users", label: "Usuários", icon: Users },
-  { href: "/admin/categories", label: "Categorias", icon: FolderTree },
-  { href: "/admin/fiscal", label: "Verificação Fiscal", icon: FileCheck },
-  { href: "/admin/analytics", label: "Analytics", icon: TrendingUp },
-  { href: "/admin/settings", label: "Configurações", icon: Settings },
+const ALL_MENU = [
+  { href: "/admin/dashboard", label: "Dashboard", icon: LayoutDashboard, roles: ["ADMIN"] },
+  { href: "/admin/providers", label: "Fornecedores", icon: Store, roles: ["ADMIN"] },
+  { href: "/admin/users", label: "Usuários", icon: Users, roles: ["ADMIN"] },
+  { href: "/admin/categories", label: "Categorias", icon: FolderTree, roles: ["ADMIN"] },
+  { href: "/admin/fiscal", label: "Verificação Fiscal", icon: FileCheck, roles: ["ADMIN", "FISCAL"] },
+  { href: "/admin/analytics", label: "Analytics", icon: TrendingUp, roles: ["ADMIN"] },
+  { href: "/admin/settings", label: "Configurações", icon: Settings, roles: ["ADMIN"] },
 ];
 
 export default function AdminLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const { data: session } = useSession();
+  const isFiscal = session?.user?.role === "FISCAL";
+  const menuItems = ALL_MENU.filter((i) => !session?.user?.role || i.roles.includes(session.user.role));
 
   return (
     <div className="flex h-screen bg-gray-100">
@@ -39,8 +41,8 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
           <div className="flex items-center gap-2">
             <ShieldCheck className="h-8 w-8 text-red-600" />
             <div>
-              <h1 className="text-xl font-bold text-gray-900">Admin Panel</h1>
-              <p className="text-xs text-gray-500">Painel Administrativo</p>
+              <h1 className="text-xl font-bold text-gray-900">{isFiscal ? "Fiscal" : "Admin Panel"}</h1>
+              <p className="text-xs text-gray-500">{isFiscal ? "Vistorias em campo" : "Painel Administrativo"}</p>
             </div>
           </div>
         </div>
