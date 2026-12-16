@@ -4,6 +4,7 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { findProviderForUser, requireRole } from "@/lib/api-auth";
 import { z } from "zod";
+import { getSettings } from "@/lib/settings";
 
 const orderSchema = z.object({
   providerId: z.string().min(1),
@@ -35,6 +36,10 @@ export async function POST(request: Request) {
     const guard = await requireRole("CLIENT");
     if (guard.error) return guard.error;
     const { session } = guard;
+
+    if (!(await getSettings()).ordersEnabled) {
+      return NextResponse.json({ error: "Novos pedidos estão temporariamente pausados. Tente novamente mais tarde." }, { status: 503 });
+    }
 
     const data = orderSchema.parse(await request.json().catch(() => null));
 

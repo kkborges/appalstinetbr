@@ -932,9 +932,32 @@ CLOUDINARY_API_SECRET=""
 - Helpers: `src/lib/api-auth.ts` (`requireRole`, `requireProvider`), `src/lib/api-client.ts`, `src/components/ui/modal.tsx`
 - Testes executados: API 87/87, navegador (3 perfis + membro somente leitura) sem falhas, 13 páginas sem erro de console
 
-### Ainda NÃO são CRUD real (dados fictícios ou sem modelo no banco)
-- `/admin/dashboard` e `/admin/analytics`: métricas fictícias (precisam de agregações reais)
-- `/admin/fiscal`: simula revisão de documentos, mas o schema só tem `Verification` (vistoria em campo por um FISCAL); precisa de decisão de produto
-- `/admin/settings`: configurações do sistema sem tabela no banco
-- Formas de pagamento e notificações do fornecedor: sem tabela; marcadas "Em breve"
-- Checkout/pedidos do cliente, avaliações e upload de imagens: não validados de ponta a ponta
+### Fluxos adicionados depois (todos validados no navegador e/ou contra o SQL)
+- **Compra completa:** página pública do fornecedor → carrinho (um fornecedor por vez, preço/estoque reconciliados) → checkout → "Meus pedidos" (cancelar, avaliar) → fila de pedidos do fornecedor com máquina de status
+- **Segurança de pedidos:** preço sempre lido do banco, baixa de estoque atômica (6 compras simultâneas do último item: só 1 passa), estoque devolvido ao cancelar, avaliação só de pedido entregue e do próprio cliente
+- **Painéis com dados reais:** `/api/admin/stats` e `/api/provider/stats` (conferidos contra SQL); crescimento `null` quando não há mês anterior
+- **Visibilidade:** visualizações/ligações/WhatsApp registrados em `Interaction` (`clientId` agora opcional, visitante anônimo conta)
+- **Fiscal:** vistoria em campo (GPS + foto); o servidor calcula a distância e só aprova a até 200 m do endereço; reprovação revoga a verificação; admin registra o pagamento da vistoria
+- **Cadastro de fornecedor** (`/auth/register-provider`): conta + negócio + localização + categorias, validação de CPF/CNPJ; nasce não verificado
+- **Configurações do sistema** (`SystemSetting`): nome/contato do site, permitir cadastros, aceitar pedidos, raio de busca padrão — todas obedecidas pelo servidor
+
+### Falhas de segurança encontradas e corrigidas na validação
+Preço do pedido confiado ao cliente · fornecedor lendo pedidos de outro (`?providerId=`) · FISCAL listando todos os pedidos · *mass assignment* em `PATCH /api/products/[id]` (mover produto para outra loja) · avaliações forjadas sem compra · CNPJ/`userId` expostos na busca pública · fornecedor desativado visível · cadastro público criando FISCAL e PROVIDER sem negócio · `POST /api/categories` sem checagem de papel
+
+### O que ainda NÃO existe / não foi validado
+- **Upload de imagens**: depende de `CLOUDINARY_CLOUD_NAME` (+ preset); sem isso a API responde 503 claro. Fora do ar neste ambiente, não testado com o serviço real
+- **Pagamento online**: não há gateway; o pagamento é combinado com o fornecedor na entrega (o sistema só registra "recebido")
+- **Email** (SMTP, recuperação de senha) e **backup** pela plataforma: marcados "Em breve" nas telas
+- **Formas de pagamento aceitas** e **notificações** do fornecedor: sem tabela; marcadas "Em breve"
+- **Geocodificação** de endereço: a localização do fornecedor vem do GPS do navegador (ou digitada)
+- Sem limite de requisições (rate limit) nos endpoints públicos de cadastro/login
+- Mapa: tiles do OpenStreetMap não foram carregados no ambiente de teste (rede bloqueada)
+
+### Como subir um ambiente novo
+```bash
+npm install --legacy-peer-deps
+cp .env.example .env            # DATABASE_URL, NEXTAUTH_URL, NEXTAUTH_SECRET (+ Cloudinary opcional)
+./setup-db.sh                   # cria o banco com PostGIS
+npx prisma db push && npm run db:seed
+npm run build && npm start
+```

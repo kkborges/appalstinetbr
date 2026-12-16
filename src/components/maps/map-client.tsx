@@ -16,12 +16,14 @@ interface MapClientProps {
   providers: any[];
   center: [number, number];
   onProviderClick?: (providerId: string) => void;
+  radiusKm?: number;
 }
 
 export default function MapClient({
   providers,
   center,
   onProviderClick,
+  radiusKm = 2,
 }: MapClientProps) {
   return (
     <MapContainer
@@ -44,10 +46,10 @@ export default function MapClient({
         </Popup>
       </Marker>
 
-      {/* 2km radius circle */}
+      {/* círculo do raio de busca */}
       <Circle
         center={center}
-        radius={2000}
+        radius={radiusKm * 1000}
         pathOptions={{
           color: "blue",
           fillColor: "blue",

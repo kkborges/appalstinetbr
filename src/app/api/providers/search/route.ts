@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { getSettings } from "@/lib/settings";
 
 function haversineKm(lat1: number, lon1: number, lat2: number, lon2: number) {
   const R = 6371;
@@ -17,7 +18,8 @@ export async function GET(request: Request) {
     const { searchParams } = new URL(request.url);
     const latitude = parseFloat(searchParams.get("latitude") || "");
     const longitude = parseFloat(searchParams.get("longitude") || "");
-    const radius = parseFloat(searchParams.get("radius") || "2"); // km
+    const radiusParam = searchParams.get("radius");
+    const radius = radiusParam ? parseFloat(radiusParam) : (await getSettings()).defaultSearchRadiusKm; // km
     const categoryId = searchParams.get("categoryId");
     const query = searchParams.get("query");
 
@@ -76,7 +78,7 @@ export async function GET(request: Request) {
       .filter((p) => p.distance <= radius)
       .sort((a, b) => a.distance - b.distance);
 
-    return NextResponse.json({ providers: result, total: result.length });
+    return NextResponse.json({ providers: result, total: result.length, radius });
   } catch (error) {
     console.error("Search error:", error);
     return NextResponse.json(

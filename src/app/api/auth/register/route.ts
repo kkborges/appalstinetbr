@@ -3,6 +3,7 @@ import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
 import { z } from "zod";
 import { validateCPF } from "@/lib/utils";
+import { getSettings } from "@/lib/settings";
 
 const registerSchema = z.object({
   name: z.string().min(3, "Nome deve ter no mínimo 3 caracteres"),
@@ -15,6 +16,9 @@ const registerSchema = z.object({
 
 export async function POST(request: Request) {
   try {
+    if (!(await getSettings()).allowRegistration) {
+      return NextResponse.json({ error: "Novos cadastros estão temporariamente desativados." }, { status: 403 });
+    }
     const body = await request.json();
     const validatedData = registerSchema.parse(body);
 

@@ -11,6 +11,7 @@ import { Field } from "@/components/ui/modal";
 import { ClientHeader } from "@/components/client-header";
 import { useToast } from "@/components/ui/use-toast";
 import { useCartStore } from "@/lib/cart-store";
+import { useSiteSettings } from "@/lib/use-site-settings";
 import { api } from "@/lib/api-client";
 import { brl, PAYMENT_METHOD_LABEL } from "@/lib/orders";
 import { Minus, Plus, Trash2, Loader2, ShoppingCart, AlertTriangle } from "lucide-react";
@@ -33,6 +34,7 @@ export default function CartPage() {
   const removeItem = useCartStore((s) => s.removeItem);
   const clearCart = useCartStore((s) => s.clearCart);
 
+  const site = useSiteSettings();
   const [mounted, setMounted] = useState(false);
   const [unavailable, setUnavailable] = useState<Record<string, string>>({});
   const [notices, setNotices] = useState<string[]>([]);
@@ -266,7 +268,12 @@ export default function CartPage() {
                         <span>Total</span>
                         <span>{brl(total)}</span>
                       </div>
-                      <Button type="submit" className="w-full" disabled={submitting || checking || hasBlocked}>
+                      {!site.ordersEnabled && (
+                        <p role="alert" className="rounded-md border border-yellow-200 bg-yellow-50 p-3 text-sm text-yellow-800">
+                          Novos pedidos estão temporariamente pausados. Seu carrinho fica salvo.
+                        </p>
+                      )}
+                      <Button type="submit" className="w-full" disabled={submitting || checking || hasBlocked || !site.ordersEnabled}>
                         {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : "Confirmar pedido"}
                       </Button>
                     </form>

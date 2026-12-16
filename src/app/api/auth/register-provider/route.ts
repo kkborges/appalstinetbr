@@ -4,6 +4,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { onlyDigits, validateDocument } from "@/lib/document";
 import { isUniqueViolation } from "@/lib/api-auth";
+import { getSettings } from "@/lib/settings";
 
 const schema = z.object({
   // acesso
@@ -32,6 +33,9 @@ const schema = z.object({
 
 // Cadastro público de fornecedor: cria a conta (PROVIDER) e o negócio, ainda NÃO verificado
 export async function POST(request: Request) {
+  if (!(await getSettings()).allowRegistration) {
+    return NextResponse.json({ error: "Novos cadastros estão temporariamente desativados." }, { status: 403 });
+  }
   const parsed = schema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {
     return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "Dados inválidos" }, { status: 400 });

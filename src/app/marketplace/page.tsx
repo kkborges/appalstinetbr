@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useSession, signOut } from "next-auth/react";
+import { useSiteSettings } from "@/lib/use-site-settings";
 import { useRouter } from "next/navigation";
 import { MapView } from "@/components/maps/map-view";
 import { Button } from "@/components/ui/button";
@@ -12,6 +13,7 @@ import { Search, MapPin, Star, Phone, MessageCircle } from "lucide-react";
 export default function ClientPage() {
   const { data: session, status } = useSession();
   const router = useRouter();
+  const site = useSiteSettings();
   const [providers, setProviders] = useState<any[]>([]);
   const [categories, setCategories] = useState<any[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
@@ -20,6 +22,7 @@ export default function ClientPage() {
     null
   );
   const [isLoading, setIsLoading] = useState(false);
+  const [searchRadius, setSearchRadius] = useState(2);
 
   useEffect(() => {
     // Get user location
@@ -68,7 +71,6 @@ export default function ClientPage() {
       const params = new URLSearchParams({
         latitude: userLocation[0].toString(),
         longitude: userLocation[1].toString(),
-        radius: "2",
       });
 
       if (selectedCategory) {
@@ -82,6 +84,7 @@ export default function ClientPage() {
       const response = await fetch(`/api/providers/search?${params}`);
       const data = await response.json();
       setProviders(data.providers || []);
+      if (typeof data.radius === "number") setSearchRadius(data.radius);
     } catch (error) {
       console.error("Error searching providers:", error);
     } finally {
@@ -111,7 +114,7 @@ export default function ClientPage() {
       <header className="border-b bg-white shadow-sm">
         <div className="container mx-auto px-4 py-4">
           <div className="flex items-center justify-between">
-            <h1 className="text-2xl font-bold">Location Marketplace</h1>
+            <h1 className="text-2xl font-bold">{site.siteName}</h1>
             <div className="flex items-center gap-4">
               {session ? (
                 <>
@@ -196,7 +199,7 @@ export default function ClientPage() {
         {/* Map */}
         <div className="flex-1">
           {userLocation ? (
-            <MapView providers={providers} center={userLocation} />
+            <MapView providers={providers} center={userLocation} radiusKm={searchRadius} />
           ) : (
             <div className="flex h-full items-center justify-center">
               <div className="text-center">
@@ -213,7 +216,7 @@ export default function ClientPage() {
         <div className="w-96 border-l bg-gray-50 overflow-y-auto">
           <div className="p-4">
             <h2 className="text-lg font-semibold mb-4">
-              {providers.length} fornecedores encontrados
+              {providers.length} fornecedores em até {searchRadius} km
             </h2>
 
             {providers.length === 0 && !isLoading && (

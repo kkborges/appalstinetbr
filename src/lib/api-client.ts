@@ -1,7 +1,7 @@
 /** fetch JSON com tratamento de erro: lança Error com a mensagem devolvida pela API. */
 export async function api<T = any>(
   path: string,
-  options: { method?: "GET" | "POST" | "PATCH" | "DELETE"; body?: unknown } = {}
+  options: { method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE"; body?: unknown } = {}
 ): Promise<T> {
   const res = await fetch(path, {
     method: options.method ?? "GET",

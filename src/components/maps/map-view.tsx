@@ -18,9 +18,10 @@ interface MapViewProps {
   providers: any[];
   center?: [number, number];
   onProviderClick?: (providerId: string) => void;
+  radiusKm?: number;
 }
 
-export function MapView({ providers, center, onProviderClick }: MapViewProps) {
+export function MapView({ providers, center, onProviderClick, radiusKm = 2 }: MapViewProps) {
   const [userLocation, setUserLocation] = useState<[number, number] | null>(
     null
   );
@@ -58,6 +59,7 @@ export function MapView({ providers, center, onProviderClick }: MapViewProps) {
       providers={providers}
       center={userLocation}
       onProviderClick={onProviderClick}
+      radiusKm={radiusKm}
     />
   );
 }

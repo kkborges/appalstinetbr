@@ -6,11 +6,13 @@ import { signOut, useSession } from "next-auth/react";
 import { ShoppingCart, Package, LogOut, Store } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useCartStore } from "@/lib/cart-store";
+import { useSiteSettings } from "@/lib/use-site-settings";
 
 /** Cabeçalho das páginas do cliente: carrinho com contador, pedidos e entrar/sair. */
 export function ClientHeader() {
   const { data: session } = useSession();
   const count = useCartStore((s) => s.items.reduce((n, i) => n + i.quantity, 0));
+  const site = useSiteSettings();
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
 
@@ -20,7 +22,7 @@ export function ClientHeader() {
       <div className="container mx-auto flex items-center justify-between px-4 py-3">
         <Link href="/marketplace" className="flex items-center gap-2 text-xl font-bold text-gray-900">
           <Store className="h-6 w-6 text-blue-600" />
-          Location Marketplace
+          {site.siteName}
         </Link>
         <nav className="flex items-center gap-2">
           {role === "CLIENT" && (

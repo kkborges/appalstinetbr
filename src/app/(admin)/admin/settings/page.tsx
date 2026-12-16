@@ -1,213 +1,160 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Save, Globe, Mail, Bell, Shield, Database, Palette } from "lucide-react";
+import { Field } from "@/components/ui/modal";
+import { useToast } from "@/components/ui/use-toast";
+import { api } from "@/lib/api-client";
+import type { Settings } from "@/lib/settings-defaults";
+import { Save, Globe, SlidersHorizontal, Mail, Database, Loader2 } from "lucide-react";
+
+function Toggle({ label, description, checked, onChange }: { label: string; description: string; checked: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <label className="flex cursor-pointer items-center justify-between gap-4 rounded-lg border p-3 hover:bg-gray-50">
+      <div>
+        <div className="font-medium">{label}</div>
+        <div className="text-sm text-gray-500">{description}</div>
+      </div>
+      <input type="checkbox" role="switch" aria-label={label} checked={checked} onChange={(e) => onChange(e.target.checked)} className="h-5 w-5 rounded" />
+    </label>
+  );
+}
+
+function SoonCard({ icon, title, text }: { icon: React.ReactNode; title: string; text: string }) {
+  return (
+    <Card className="opacity-70">
+      <CardHeader>
+        <div className="flex items-center gap-2">
+          {icon}
+          <CardTitle>{title}</CardTitle>
+          <span className="rounded-full bg-gray-200 px-2 py-0.5 text-xs font-medium text-gray-700">Em breve</span>
+        </div>
+        <CardDescription>{text}</CardDescription>
+      </CardHeader>
+    </Card>
+  );
+}
 
 export default function SettingsPage() {
-  const [generalSettings, setGeneralSettings] = useState({
-    siteName: "Marketplace Local",
-    siteUrl: "https://marketplace.local",
-    supportEmail: "suporte@marketplace.local",
-    contactPhone: "(11) 3000-0000",
-  });
+  const { toast } = useToast();
+  const [form, setForm] = useState<Settings | null>(null);
+  const [updatedAt, setUpdatedAt] = useState<string | null>(null);
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState<string | null>(null);
 
-  const [emailSettings, setEmailSettings] = useState({
-    smtpHost: "smtp.example.com",
-    smtpPort: "587",
-    smtpUser: "noreply@marketplace.local",
-    fromName: "Marketplace Local",
-  });
+  const load = useCallback(async () => {
+    try {
+      const d = await api<{ settings: Settings; updatedAt: string | null }>("/api/admin/settings");
+      setForm(d.settings);
+      setUpdatedAt(d.updatedAt);
+      setError("");
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }, []);
+  useEffect(() => {
+    load();
+  }, [load]);
 
-  const [notifications, setNotifications] = useState({
-    newProviders: true,
-    newOrders: true,
-    fiscalReview: true,
-    systemErrors: true,
-    weeklyReport: false,
-  });
+  const save = async (section: string, keys: (keyof Settings)[], ok: string) => {
+    if (!form) return;
+    setSaving(section);
+    try {
+      const body = Object.fromEntries(keys.map((k) => [k, form[k]]));
+      await api("/api/admin/settings", { method: "PUT", body });
+      toast({ title: ok });
+      await load();
+    } catch (err) {
+      toast({ title: "Não foi possível salvar", description: (err as Error).message, variant: "destructive" });
+    } finally {
+      setSaving(null);
+    }
+  };
 
-  const [platformSettings, setPlatformSettings] = useState({
-    allowRegistration: true,
-    requireEmailVerification: true,
-    autoApproveProviders: false,
-    maintenanceMode: false,
-  });
+  if (error) {
+    return (
+      <div className="p-8">
+        <p className="mb-4 text-red-600">{error}</p>
+        <Button variant="outline" onClick={load}>
+          Tentar novamente
+        </Button>
+      </div>
+    );
+  }
+  if (!form) {
+    return (
+      <div className="flex justify-center p-16 text-gray-500">
+        <Loader2 className="h-6 w-6 animate-spin" />
+      </div>
+    );
+  }
+  const set = <K extends keyof Settings>(k: K, v: Settings[K]) => setForm({ ...form, [k]: v });
+  const SaveBtn = ({ section, keys, label }: { section: string; keys: (keyof Settings)[]; label: string }) => (
+    <div className="flex justify-end">
+      <Button disabled={saving !== null} onClick={() => save(section, keys, label)}>
+        {saving === section ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+        Salvar
+      </Button>
+    </div>
+  );
 
   return (
     <div className="p-8">
       <div className="mb-8">
         <h1 className="text-3xl font-bold text-gray-900">Configurações do Sistema</h1>
-        <p className="text-gray-600 mt-1">Gerencie as configurações gerais da plataforma</p>
+        <p className="mt-1 text-gray-600">
+          Cada opção abaixo é aplicada de verdade pelo sistema.
+          {updatedAt && <span className="ml-2 text-xs text-gray-400">Última alteração: {new Date(updatedAt).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" })}</span>}
+        </p>
       </div>
 
       <div className="space-y-6">
-        {/* General Settings */}
         <Card>
           <CardHeader>
             <div className="flex items-center gap-2">
               <Globe className="h-5 w-5 text-blue-600" />
-              <CardTitle>Configurações Gerais</CardTitle>
+              <CardTitle>Identidade e contato</CardTitle>
             </div>
-            <CardDescription>Informações básicas da plataforma</CardDescription>
+            <CardDescription>Aparecem no cabeçalho e rodapé do site</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label className="text-sm font-medium">Nome do Site</label>
-                <Input value={generalSettings.siteName} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setGeneralSettings({ ...generalSettings, siteName: e.target.value })} />
-              </div>
-              <div>
-                <label className="text-sm font-medium">URL do Site</label>
-                <Input value={generalSettings.siteUrl} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setGeneralSettings({ ...generalSettings, siteUrl: e.target.value })} />
-              </div>
-              <div>
-                <label className="text-sm font-medium">Email de Suporte</label>
-                <Input type="email" value={generalSettings.supportEmail} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setGeneralSettings({ ...generalSettings, supportEmail: e.target.value })} />
-              </div>
-              <div>
-                <label className="text-sm font-medium">Telefone de Contato</label>
-                <Input value={generalSettings.contactPhone} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setGeneralSettings({ ...generalSettings, contactPhone: e.target.value })} />
-              </div>
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+              <Field label="Nome do site">
+                <Input value={form.siteName} maxLength={60} onChange={(e: React.ChangeEvent<HTMLInputElement>) => set("siteName", e.target.value)} />
+              </Field>
+              <Field label="Email de suporte">
+                <Input type="email" value={form.supportEmail} onChange={(e: React.ChangeEvent<HTMLInputElement>) => set("supportEmail", e.target.value)} placeholder="suporte@seusite.com" />
+              </Field>
+              <Field label="Telefone de suporte">
+                <Input value={form.supportPhone} maxLength={30} onChange={(e: React.ChangeEvent<HTMLInputElement>) => set("supportPhone", e.target.value)} placeholder="(11) 3000-0000" />
+              </Field>
             </div>
-            <div className="flex justify-end">
-              <Button><Save className="mr-2 h-4 w-4" />Salvar Alterações</Button>
-            </div>
+            <SaveBtn section="identity" keys={["siteName", "supportEmail", "supportPhone"]} label="Identidade salva" />
           </CardContent>
         </Card>
 
-        {/* Email Settings */}
         <Card>
           <CardHeader>
             <div className="flex items-center gap-2">
-              <Mail className="h-5 w-5 text-blue-600" />
-              <CardTitle>Configurações de Email</CardTitle>
+              <SlidersHorizontal className="h-5 w-5 text-blue-600" />
+              <CardTitle>Operação da plataforma</CardTitle>
             </div>
-            <CardDescription>Configure o servidor SMTP para envio de emails</CardDescription>
+            <CardDescription>Controles que valem imediatamente para todos os usuários</CardDescription>
           </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label className="text-sm font-medium">Host SMTP</label>
-                <Input value={emailSettings.smtpHost} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setEmailSettings({ ...emailSettings, smtpHost: e.target.value })} />
-              </div>
-              <div>
-                <label className="text-sm font-medium">Porta SMTP</label>
-                <Input value={emailSettings.smtpPort} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setEmailSettings({ ...emailSettings, smtpPort: e.target.value })} />
-              </div>
-              <div>
-                <label className="text-sm font-medium">Usuário SMTP</label>
-                <Input value={emailSettings.smtpUser} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setEmailSettings({ ...emailSettings, smtpUser: e.target.value })} />
-              </div>
-              <div>
-                <label className="text-sm font-medium">Nome do Remetente</label>
-                <Input value={emailSettings.fromName} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setEmailSettings({ ...emailSettings, fromName: e.target.value })} />
-              </div>
-              <div className="md:col-span-2">
-                <label className="text-sm font-medium">Senha SMTP</label>
-                <Input type="password" placeholder="••••••••" />
-              </div>
-            </div>
-            <div className="flex justify-end">
-              <Button><Save className="mr-2 h-4 w-4" />Salvar Configurações</Button>
-            </div>
+          <CardContent className="space-y-3">
+            <Toggle label="Permitir novos cadastros" description="Desligue para impedir novas contas de clientes e fornecedores" checked={form.allowRegistration} onChange={(v) => set("allowRegistration", v)} />
+            <Toggle label="Aceitar novos pedidos" description="Desligue para pausar a criação de pedidos (os em andamento continuam normalmente)" checked={form.ordersEnabled} onChange={(v) => set("ordersEnabled", v)} />
+            <Field label="Raio de busca padrão (km)" hint="Distância usada na busca de fornecedores quando o cliente não escolhe outra (1 a 50)">
+              <Input type="number" min={1} max={50} step={1} className="max-w-[160px]" value={form.defaultSearchRadiusKm} onChange={(e: React.ChangeEvent<HTMLInputElement>) => set("defaultSearchRadiusKm", Number(e.target.value))} />
+            </Field>
+            <SaveBtn section="ops" keys={["allowRegistration", "ordersEnabled", "defaultSearchRadiusKm"]} label="Operação salva" />
           </CardContent>
         </Card>
 
-        {/* Notification Settings */}
-        <Card>
-          <CardHeader>
-            <div className="flex items-center gap-2">
-              <Bell className="h-5 w-5 text-blue-600" />
-              <CardTitle>Notificações do Administrador</CardTitle>
-            </div>
-            <CardDescription>Configure quais notificações você deseja receber</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-3">
-              <label className="flex items-center justify-between p-3 border rounded-lg hover:bg-gray-50 cursor-pointer">
-                <div><div className="font-medium">Novos Fornecedores</div><div className="text-sm text-gray-500">Notificação quando um novo fornecedor se cadastrar</div></div>
-                <input type="checkbox" checked={notifications.newProviders} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setNotifications({ ...notifications, newProviders: e.target.checked })} className="rounded" />
-              </label>
-              <label className="flex items-center justify-between p-3 border rounded-lg hover:bg-gray-50 cursor-pointer">
-                <div><div className="font-medium">Novos Pedidos</div><div className="text-sm text-gray-500">Resumo de pedidos realizados na plataforma</div></div>
-                <input type="checkbox" checked={notifications.newOrders} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setNotifications({ ...notifications, newOrders: e.target.checked })} className="rounded" />
-              </label>
-              <label className="flex items-center justify-between p-3 border rounded-lg hover:bg-gray-50 cursor-pointer">
-                <div><div className="font-medium">Revisão Fiscal</div><div className="text-sm text-gray-500">Documentos aguardando aprovação fiscal</div></div>
-                <input type="checkbox" checked={notifications.fiscalReview} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setNotifications({ ...notifications, fiscalReview: e.target.checked })} className="rounded" />
-              </label>
-              <label className="flex items-center justify-between p-3 border rounded-lg hover:bg-gray-50 cursor-pointer">
-                <div><div className="font-medium">Erros do Sistema</div><div className="text-sm text-gray-500">Notificações de erros críticos</div></div>
-                <input type="checkbox" checked={notifications.systemErrors} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setNotifications({ ...notifications, systemErrors: e.target.checked })} className="rounded" />
-              </label>
-              <label className="flex items-center justify-between p-3 border rounded-lg hover:bg-gray-50 cursor-pointer">
-                <div><div className="font-medium">Relatório Semanal</div><div className="text-sm text-gray-500">Resumo semanal das atividades</div></div>
-                <input type="checkbox" checked={notifications.weeklyReport} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setNotifications({ ...notifications, weeklyReport: e.target.checked })} className="rounded" />
-              </label>
-            </div>
-            <div className="flex justify-end mt-4">
-              <Button><Save className="mr-2 h-4 w-4" />Salvar Preferências</Button>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Platform Settings */}
-        <Card>
-          <CardHeader>
-            <div className="flex items-center gap-2">
-              <Shield className="h-5 w-5 text-blue-600" />
-              <CardTitle>Configurações da Plataforma</CardTitle>
-            </div>
-            <CardDescription>Controles de segurança e operação da plataforma</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-3">
-              <label className="flex items-center justify-between p-3 border rounded-lg hover:bg-gray-50 cursor-pointer">
-                <div><div className="font-medium">Permitir Novos Cadastros</div><div className="text-sm text-gray-500">Permitir que novos usuários se cadastrem</div></div>
-                <input type="checkbox" checked={platformSettings.allowRegistration} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setPlatformSettings({ ...platformSettings, allowRegistration: e.target.checked })} className="rounded" />
-              </label>
-              <label className="flex items-center justify-between p-3 border rounded-lg hover:bg-gray-50 cursor-pointer">
-                <div><div className="font-medium">Verificação de Email Obrigatória</div><div className="text-sm text-gray-500">Exigir verificação de email no cadastro</div></div>
-                <input type="checkbox" checked={platformSettings.requireEmailVerification} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setPlatformSettings({ ...platformSettings, requireEmailVerification: e.target.checked })} className="rounded" />
-              </label>
-              <label className="flex items-center justify-between p-3 border rounded-lg hover:bg-gray-50 cursor-pointer">
-                <div><div className="font-medium">Auto-aprovar Fornecedores</div><div className="text-sm text-gray-500 text-red-600">⚠️ Não recomendado para produção</div></div>
-                <input type="checkbox" checked={platformSettings.autoApproveProviders} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setPlatformSettings({ ...platformSettings, autoApproveProviders: e.target.checked })} className="rounded" />
-              </label>
-              <label className="flex items-center justify-between p-3 border rounded-lg hover:bg-gray-50 cursor-pointer bg-red-50 border-red-200">
-                <div><div className="font-medium text-red-900">Modo de Manutenção</div><div className="text-sm text-red-700">Desabilitar acesso ao site temporariamente</div></div>
-                <input type="checkbox" checked={platformSettings.maintenanceMode} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setPlatformSettings({ ...platformSettings, maintenanceMode: e.target.checked })} className="rounded" />
-              </label>
-            </div>
-            <div className="flex justify-end mt-4">
-              <Button><Save className="mr-2 h-4 w-4" />Salvar Configurações</Button>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Database Backup */}
-        <Card>
-          <CardHeader>
-            <div className="flex items-center gap-2">
-              <Database className="h-5 w-5 text-blue-600" />
-              <CardTitle>Backup e Manutenção</CardTitle>
-            </div>
-            <CardDescription>Ferramentas de backup e manutenção do banco de dados</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
-              <div><div className="font-medium">Último Backup</div><div className="text-sm text-gray-500">20/01/2024 às 03:00</div></div>
-              <Button variant="outline">Fazer Backup Agora</Button>
-            </div>
-            <div className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
-              <div><div className="font-medium">Backup Automático</div><div className="text-sm text-gray-500">Diariamente às 03:00</div></div>
-              <Button variant="outline">Configurar</Button>
-            </div>
-          </CardContent>
-        </Card>
+        <SoonCard icon={<Mail className="h-5 w-5 text-gray-500" />} title="Envio de email (SMTP)" text="Notificações por email e recuperação de senha. Ainda não existe envio de emails no sistema." />
+        <SoonCard icon={<Database className="h-5 w-5 text-gray-500" />} title="Backup e manutenção" text="Faça o backup do PostgreSQL direto no servidor (pg_dump) até este recurso existir na plataforma." />
       </div>
     </div>
   );

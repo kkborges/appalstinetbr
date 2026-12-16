@@ -625,3 +625,17 @@ model Notification {
   @@index([createdAt])
   @@map("notifications")
 }
+
+
+// ============================================
+// SYSTEM SETTINGS
+// ============================================
+
+model SystemSetting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+  updatedBy String?
+
+  @@map("system_settings")
+}

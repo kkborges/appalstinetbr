@@ -1,0 +1,22 @@
+import { z } from "zod";
+
+/** Schema e padrões das configurações (sem dependência de servidor: usado também no cliente). */
+export const settingsSchema = z.object({
+  siteName: z.string().trim().min(2, "Nome do site deve ter no mínimo 2 caracteres").max(60),
+  supportEmail: z.union([z.string().email("Email de suporte inválido"), z.literal("")]),
+  supportPhone: z.string().trim().max(30),
+  allowRegistration: z.boolean(),
+  ordersEnabled: z.boolean(),
+  defaultSearchRadiusKm: z.number().int("O raio deve ser um número inteiro").min(1, "Raio mínimo: 1 km").max(50, "Raio máximo: 50 km"),
+});
+
+export type Settings = z.infer<typeof settingsSchema>;
+
+export const DEFAULT_SETTINGS: Settings = {
+  siteName: "Location Marketplace",
+  supportEmail: "",
+  supportPhone: "",
+  allowRegistration: true,
+  ordersEnabled: true,
+  defaultSearchRadiusKm: 2,
+};

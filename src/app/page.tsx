@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useSiteSettings } from "@/lib/use-site-settings";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
@@ -9,6 +10,7 @@ import { ShoppingBag, Store, ShieldCheck } from "lucide-react";
 export default function HomePage() {
   const { data: session, status } = useSession();
   const router = useRouter();
+  const site = useSiteSettings();
 
   // Redirecionar automaticamente se já estiver logado
   useEffect(() => {
@@ -47,7 +49,7 @@ export default function HomePage() {
         <div className="container mx-auto px-4 py-4 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <ShoppingBag className="h-8 w-8 text-blue-600" />
-            <h1 className="text-2xl font-bold text-gray-900">Marketplace Local</h1>
+            <h1 className="text-2xl font-bold text-gray-900">{site.siteName}</h1>
           </div>
           <div className="flex gap-3">
             <Link
@@ -193,7 +195,12 @@ export default function HomePage() {
       {/* Footer */}
       <footer className="bg-white border-t mt-24">
         <div className="container mx-auto px-4 py-8 text-center text-gray-600">
-          <p>&copy; 2024 Marketplace Local. Todos os direitos reservados.</p>
+          <p>&copy; {new Date().getFullYear()} {site.siteName}. Todos os direitos reservados.</p>
+          {(site.supportEmail || site.supportPhone) && (
+            <p className="mt-1 text-sm" data-testid="support-contact">
+              Suporte: {[site.supportEmail, site.supportPhone].filter(Boolean).join(" · ")}
+            </p>
+          )}
         </div>
       </footer>
     </div>
