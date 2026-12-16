@@ -94,6 +94,29 @@ export default function ProviderPage({ params }: { params: Promise<{ id: string 
     load();
   }, [load]);
 
+  // Registra a visualização (1× por sessão do navegador) e cliques de contato
+  const track = useCallback(
+    (type: "VIEW" | "CALL" | "WHATSAPP") => {
+      fetch(`/api/providers/${id}/interactions`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ type }),
+        keepalive: true,
+      }).catch(() => {});
+    },
+    [id]
+  );
+  useEffect(() => {
+    try {
+      const key = `viewed:${id}`;
+      if (sessionStorage.getItem(key)) return;
+      sessionStorage.setItem(key, "1");
+    } catch {
+      /* sem sessionStorage: registra mesmo assim */
+    }
+    track("VIEW");
+  }, [id, track]);
+
   const add = (product: Product) => {
     if (!provider) return;
     const quantity = qty[product.id] ?? 1;
@@ -180,14 +203,14 @@ export default function ProviderPage({ params }: { params: Promise<{ id: string 
                 )}
               </div>
               <div className="flex flex-col gap-2">
-                <a href={`tel:${provider.phone}`}>
+                <a href={`tel:${provider.phone}`} onClick={() => track("CALL")}>
                   <Button variant="outline" size="sm" className="w-full">
                     <Phone className="mr-2 h-4 w-4" />
                     Ligar
                   </Button>
                 </a>
                 {provider.whatsapp && (
-                  <a href={`https://wa.me/${provider.whatsapp.replace(/\D/g, "")}`} target="_blank" rel="noopener noreferrer">
+                  <a href={`https://wa.me/${provider.whatsapp.replace(/\D/g, "")}`} target="_blank" rel="noopener noreferrer" onClick={() => track("WHATSAPP")}>
                     <Button size="sm" className="w-full bg-green-600 hover:bg-green-700">
                       <MessageCircle className="mr-2 h-4 w-4" />
                       WhatsApp

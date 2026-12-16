@@ -442,7 +442,7 @@ model Review {
 
 model Interaction {
   id         String          @id @default(cuid())
-  clientId   String
+  clientId   String?   // nulo = visitante anônimo
   providerId String
   type       InteractionType
   metadata   Json?
@@ -450,7 +450,7 @@ model Interaction {
   createdAt DateTime @default(now())
 
   // Relations
-  client   User     @relation(fields: [clientId], references: [id])
+  client   User?    @relation(fields: [clientId], references: [id])
   provider Provider @relation(fields: [providerId], references: [id], onDelete: Cascade)
 
   @@index([providerId, createdAt])
