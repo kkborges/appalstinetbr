@@ -1,555 +1,353 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import {
-  Save,
-  Store,
-  MapPin,
-  Phone,
-  Mail,
-  Clock,
-  CreditCard,
-  Bell,
-  Lock,
-  Globe
-} from "lucide-react";
+import { Field } from "@/components/ui/modal";
+import { useToast } from "@/components/ui/use-toast";
+import { api } from "@/lib/api-client";
+import { Save, Store, MapPin, Clock, CreditCard, Bell, Lock, Loader2 } from "lucide-react";
+
+type Hours = Record<string, { open: string; close: string; closed: boolean }>;
+const DAYS: [string, string][] = [
+  ["monday", "Segunda-feira"],
+  ["tuesday", "Terça-feira"],
+  ["wednesday", "Quarta-feira"],
+  ["thursday", "Quinta-feira"],
+  ["friday", "Sexta-feira"],
+  ["saturday", "Sábado"],
+  ["sunday", "Domingo"],
+];
+const defaultHours = (): Hours =>
+  Object.fromEntries(DAYS.map(([k]) => [k, { open: "09:00", close: "18:00", closed: k === "sunday" }]));
+
+interface ProviderData {
+  legalName: string;
+  document: string;
+  tradeName: string | null;
+  description: string | null;
+  phone: string;
+  whatsapp: string | null;
+  website: string | null;
+  instagram: string | null;
+  facebook: string | null;
+  street: string;
+  number: string;
+  complement: string | null;
+  neighborhood: string;
+  city: string;
+  state: string;
+  zipCode: string;
+  businessHours: Hours | null;
+}
+
+function SoonCard({ icon, title, text }: { icon: React.ReactNode; title: string; text: string }) {
+  return (
+    <Card className="opacity-70">
+      <CardHeader>
+        <div className="flex items-center gap-2">
+          {icon}
+          <CardTitle>{title}</CardTitle>
+          <span className="rounded-full bg-gray-200 px-2 py-0.5 text-xs font-medium text-gray-700">Em breve</span>
+        </div>
+        <CardDescription>{text}</CardDescription>
+      </CardHeader>
+    </Card>
+  );
+}
 
 export default function SettingsPage() {
-  const [businessInfo, setBusinessInfo] = useState({
-    tradeName: "Bom Sabor Restaurante",
-    legalName: "Bom Sabor Alimentos LTDA",
-    cnpj: "12.345.678/0001-90",
-    description: "Restaurante com comida caseira e delivery rápido na região",
-    phone: "(11) 3456-7890",
-    email: "contato@bomsabor.com",
-    website: "www.bomsabor.com",
-  });
+  const { toast } = useToast();
+  const [data, setData] = useState<ProviderData | null>(null);
+  const [hours, setHours] = useState<Hours>(defaultHours());
+  const [isOwner, setIsOwner] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const [saving, setSaving] = useState<string | null>(null);
+  const [pwd, setPwd] = useState({ currentPassword: "", newPassword: "", confirm: "" });
 
-  const [addressInfo, setAddressInfo] = useState({
-    street: "Rua das Flores",
-    number: "123",
-    complement: "Loja 1",
-    neighborhood: "Centro",
-    city: "São Paulo",
-    state: "SP",
-    zipCode: "01234-567",
-  });
+  const load = useCallback(async () => {
+    try {
+      const res = await api<{ provider: ProviderData; memberRole: string }>("/api/provider/me");
+      setData(res.provider);
+      setHours({ ...defaultHours(), ...(res.provider.businessHours ?? {}) });
+      setIsOwner(res.memberRole === "OWNER");
+      setLoadError("");
+    } catch (e) {
+      setLoadError((e as Error).message);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+  useEffect(() => {
+    load();
+  }, [load]);
 
-  const [operatingHours] = useState([
-    { day: "Segunda-feira", open: "09:00", close: "18:00", closed: false },
-    { day: "Terça-feira", open: "09:00", close: "18:00", closed: false },
-    { day: "Quarta-feira", open: "09:00", close: "18:00", closed: false },
-    { day: "Quinta-feira", open: "09:00", close: "18:00", closed: false },
-    { day: "Sexta-feira", open: "09:00", close: "20:00", closed: false },
-    { day: "Sábado", open: "10:00", close: "16:00", closed: false },
-    { day: "Domingo", open: "00:00", close: "00:00", closed: true },
-  ]);
+  const set = (key: keyof ProviderData, value: string) => setData((d) => (d ? { ...d, [key]: value } : d));
+  const blank = (v: string | null | undefined) => (v && v.trim() ? v.trim() : null);
 
-  const [paymentMethods, setPaymentMethods] = useState({
-    cash: true,
-    debitCard: true,
-    creditCard: true,
-    pix: true,
-    bankTransfer: false,
-  });
+  const save = async (section: string, body: Record<string, unknown>, ok: string) => {
+    setSaving(section);
+    try {
+      await api("/api/provider/me", { method: "PATCH", body });
+      toast({ title: ok });
+      await load();
+    } catch (err) {
+      toast({ title: "Não foi possível salvar", description: (err as Error).message, variant: "destructive" });
+    } finally {
+      setSaving(null);
+    }
+  };
 
-  const [notifications, setNotifications] = useState({
-    newOrders: true,
-    orderUpdates: true,
-    customerMessages: true,
-    campaignResults: false,
-    systemUpdates: true,
-  });
+  const changePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (pwd.newPassword !== pwd.confirm) {
+      toast({ title: "As senhas não conferem", description: "Digite a mesma nova senha nos dois campos.", variant: "destructive" });
+      return;
+    }
+    setSaving("password");
+    try {
+      await api("/api/account/password", { method: "POST", body: { currentPassword: pwd.currentPassword, newPassword: pwd.newPassword } });
+      toast({ title: "Senha alterada com sucesso" });
+      setPwd({ currentPassword: "", newPassword: "", confirm: "" });
+    } catch (err) {
+      toast({ title: "Não foi possível alterar", description: (err as Error).message, variant: "destructive" });
+    } finally {
+      setSaving(null);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="flex justify-center p-16 text-gray-500">
+        <Loader2 className="h-6 w-6 animate-spin" />
+      </div>
+    );
+  }
+  if (loadError || !data) {
+    return (
+      <div className="p-8">
+        <p className="mb-4 text-red-600">{loadError || "Não foi possível carregar as configurações"}</p>
+        <Button variant="outline" onClick={load}>
+          Tentar novamente
+        </Button>
+      </div>
+    );
+  }
+
+  const SaveBtn = ({ section, label, onClick }: { section: string; label: string; onClick: () => void }) =>
+    isOwner ? (
+      <div className="flex justify-end">
+        <Button type="button" disabled={saving !== null} onClick={onClick}>
+          {saving === section ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+          {label}
+        </Button>
+      </div>
+    ) : null;
+
+  const text = (key: keyof ProviderData, label: string, extra: Record<string, unknown> = {}) => (
+    <Field label={label}>
+      <Input
+        disabled={!isOwner}
+        value={(data[key] as string | null) ?? ""}
+        onChange={(e: React.ChangeEvent<HTMLInputElement>) => set(key, e.target.value)}
+        {...extra}
+      />
+    </Field>
+  );
 
   return (
     <div className="p-8">
       <div className="mb-8">
         <h1 className="text-3xl font-bold text-gray-900">Configurações</h1>
-        <p className="text-gray-600 mt-1">
-          Gerencie as informações e preferências do seu estabelecimento
-        </p>
+        <p className="mt-1 text-gray-600">Gerencie as informações do seu estabelecimento</p>
       </div>
 
+      {!isOwner && (
+        <div className="mb-6 rounded-md border border-yellow-200 bg-yellow-50 p-3 text-sm text-yellow-800">
+          Somente o proprietário pode alterar os dados do negócio. Você pode trocar a sua própria senha abaixo.
+        </div>
+      )}
+
       <div className="space-y-6">
-        {/* Business Information */}
         <Card>
           <CardHeader>
             <div className="flex items-center gap-2">
               <Store className="h-5 w-5 text-blue-600" />
               <CardTitle>Informações do Negócio</CardTitle>
             </div>
-            <CardDescription>
-              Dados cadastrais e informações gerais do estabelecimento
-            </CardDescription>
+            <CardDescription>Razão social e documento são definidos no cadastro e não podem ser alterados aqui</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label className="text-sm font-medium">Nome Fantasia</label>
-                <Input
-                  value={businessInfo.tradeName}
-                  onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                    setBusinessInfo({ ...businessInfo, tradeName: e.target.value })
-                  }
-                />
-              </div>
-              <div>
-                <label className="text-sm font-medium">Razão Social</label>
-                <Input
-                  value={businessInfo.legalName}
-                  onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                    setBusinessInfo({ ...businessInfo, legalName: e.target.value })
-                  }
-                />
-              </div>
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <Field label="Razão social">
+                <Input disabled value={data.legalName} readOnly />
+              </Field>
+              <Field label="CNPJ / CPF">
+                <Input disabled value={data.document} readOnly />
+              </Field>
+              {text("tradeName", "Nome fantasia")}
+              {text("phone", "Telefone")}
             </div>
-
-            <div>
-              <label className="text-sm font-medium">CNPJ</label>
-              <Input
-                value={businessInfo.cnpj}
-                onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                  setBusinessInfo({ ...businessInfo, cnpj: e.target.value })
-                }
-              />
-            </div>
-
-            <div>
-              <label className="text-sm font-medium">Descrição do Negócio</label>
+            <Field label="Descrição do negócio">
               <textarea
-                className="w-full min-h-[100px] px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                value={businessInfo.description}
-                onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) =>
-                  setBusinessInfo({ ...businessInfo, description: e.target.value })
-                }
+                disabled={!isOwner}
+                className="min-h-[100px] w-full rounded-md border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-gray-50"
+                value={data.description ?? ""}
+                onChange={(e) => set("description", e.target.value)}
               />
+            </Field>
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              {text("whatsapp", "WhatsApp")}
+              {text("website", "Website")}
+              {text("instagram", "Instagram")}
+              {text("facebook", "Facebook")}
             </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div>
-                <label className="text-sm font-medium flex items-center gap-2">
-                  <Phone className="h-4 w-4" />
-                  Telefone
-                </label>
-                <Input
-                  value={businessInfo.phone}
-                  onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                    setBusinessInfo({ ...businessInfo, phone: e.target.value })
-                  }
-                />
-              </div>
-              <div>
-                <label className="text-sm font-medium flex items-center gap-2">
-                  <Mail className="h-4 w-4" />
-                  Email
-                </label>
-                <Input
-                  type="email"
-                  value={businessInfo.email}
-                  onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                    setBusinessInfo({ ...businessInfo, email: e.target.value })
-                  }
-                />
-              </div>
-              <div>
-                <label className="text-sm font-medium flex items-center gap-2">
-                  <Globe className="h-4 w-4" />
-                  Website
-                </label>
-                <Input
-                  value={businessInfo.website}
-                  onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                    setBusinessInfo({ ...businessInfo, website: e.target.value })
-                  }
-                />
-              </div>
-            </div>
-
-            <div className="flex justify-end">
-              <Button>
-                <Save className="mr-2 h-4 w-4" />
-                Salvar Alterações
-              </Button>
-            </div>
+            <SaveBtn
+              section="business"
+              label="Salvar informações"
+              onClick={() =>
+                save(
+                  "business",
+                  {
+                    tradeName: blank(data.tradeName),
+                    description: blank(data.description),
+                    phone: data.phone,
+                    whatsapp: blank(data.whatsapp),
+                    website: blank(data.website),
+                    instagram: blank(data.instagram),
+                    facebook: blank(data.facebook),
+                  },
+                  "Informações salvas"
+                )
+              }
+            />
           </CardContent>
         </Card>
 
-        {/* Address Information */}
         <Card>
           <CardHeader>
             <div className="flex items-center gap-2">
               <MapPin className="h-5 w-5 text-blue-600" />
               <CardTitle>Endereço</CardTitle>
             </div>
-            <CardDescription>
-              Localização física do estabelecimento
-            </CardDescription>
+            <CardDescription>Localização do estabelecimento</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div className="md:col-span-2">
-                <label className="text-sm font-medium">Rua/Avenida</label>
-                <Input
-                  value={addressInfo.street}
-                  onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                    setAddressInfo({ ...addressInfo, street: e.target.value })
-                  }
-                />
-              </div>
-              <div>
-                <label className="text-sm font-medium">Número</label>
-                <Input
-                  value={addressInfo.number}
-                  onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                    setAddressInfo({ ...addressInfo, number: e.target.value })
-                  }
-                />
-              </div>
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+              <div className="md:col-span-2">{text("street", "Rua/Avenida")}</div>
+              {text("number", "Número")}
             </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label className="text-sm font-medium">Complemento</label>
-                <Input
-                  value={addressInfo.complement}
-                  onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                    setAddressInfo({ ...addressInfo, complement: e.target.value })
-                  }
-                />
-              </div>
-              <div>
-                <label className="text-sm font-medium">Bairro</label>
-                <Input
-                  value={addressInfo.neighborhood}
-                  onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                    setAddressInfo({ ...addressInfo, neighborhood: e.target.value })
-                  }
-                />
-              </div>
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              {text("complement", "Complemento")}
+              {text("neighborhood", "Bairro")}
             </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div>
-                <label className="text-sm font-medium">Cidade</label>
-                <Input
-                  value={addressInfo.city}
-                  onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                    setAddressInfo({ ...addressInfo, city: e.target.value })
-                  }
-                />
-              </div>
-              <div>
-                <label className="text-sm font-medium">Estado</label>
-                <Input
-                  value={addressInfo.state}
-                  onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                    setAddressInfo({ ...addressInfo, state: e.target.value })
-                  }
-                  maxLength={2}
-                />
-              </div>
-              <div>
-                <label className="text-sm font-medium">CEP</label>
-                <Input
-                  value={addressInfo.zipCode}
-                  onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                    setAddressInfo({ ...addressInfo, zipCode: e.target.value })
-                  }
-                />
-              </div>
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+              {text("city", "Cidade")}
+              {text("state", "Estado (UF)", { maxLength: 2 })}
+              {text("zipCode", "CEP")}
             </div>
-
-            <div className="flex justify-end">
-              <Button>
-                <Save className="mr-2 h-4 w-4" />
-                Salvar Endereço
-              </Button>
-            </div>
+            <SaveBtn
+              section="address"
+              label="Salvar endereço"
+              onClick={() =>
+                save(
+                  "address",
+                  {
+                    street: data.street,
+                    number: data.number,
+                    complement: blank(data.complement),
+                    neighborhood: data.neighborhood,
+                    city: data.city,
+                    state: data.state.toUpperCase(),
+                    zipCode: data.zipCode,
+                  },
+                  "Endereço salvo"
+                )
+              }
+            />
           </CardContent>
         </Card>
 
-        {/* Operating Hours */}
         <Card>
           <CardHeader>
             <div className="flex items-center gap-2">
               <Clock className="h-5 w-5 text-blue-600" />
               <CardTitle>Horário de Funcionamento</CardTitle>
             </div>
-            <CardDescription>
-              Defina os horários de abertura e fechamento
-            </CardDescription>
+            <CardDescription>Defina os horários de abertura e fechamento</CardDescription>
           </CardHeader>
           <CardContent>
             <div className="space-y-3">
-              {operatingHours.map((schedule, index) => (
-                <div key={index} className="flex items-center gap-4 py-2 border-b last:border-0">
-                  <div className="w-32 font-medium text-sm text-gray-700">
-                    {schedule.day}
-                  </div>
-                  {schedule.closed ? (
-                    <span className="text-sm text-gray-500">Fechado</span>
-                  ) : (
-                    <div className="flex items-center gap-2">
-                      <Input
-                        type="time"
-                        value={schedule.open}
-                        className="w-32"
-                      />
-                      <span className="text-gray-500">até</span>
-                      <Input
-                        type="time"
-                        value={schedule.close}
-                        className="w-32"
-                      />
-                    </div>
-                  )}
-                  <label className="flex items-center gap-2 ml-auto">
+              {DAYS.map(([key, label]) => (
+                <div key={key} className="flex flex-wrap items-center gap-4 border-b py-2 last:border-0">
+                  <div className="w-32 text-sm font-medium text-gray-700">{label}</div>
+                  <Input
+                    type="time"
+                    aria-label={`${label} abre`}
+                    className="w-32"
+                    disabled={!isOwner || hours[key].closed}
+                    value={hours[key].open}
+                    onChange={(e: React.ChangeEvent<HTMLInputElement>) => setHours({ ...hours, [key]: { ...hours[key], open: e.target.value } })}
+                  />
+                  <span className="text-gray-500">até</span>
+                  <Input
+                    type="time"
+                    aria-label={`${label} fecha`}
+                    className="w-32"
+                    disabled={!isOwner || hours[key].closed}
+                    value={hours[key].close}
+                    onChange={(e: React.ChangeEvent<HTMLInputElement>) => setHours({ ...hours, [key]: { ...hours[key], close: e.target.value } })}
+                  />
+                  <label className="ml-auto flex items-center gap-2 text-sm text-gray-600">
                     <input
                       type="checkbox"
-                      checked={schedule.closed}
                       className="rounded"
+                      disabled={!isOwner}
+                      checked={hours[key].closed}
+                      onChange={(e) => setHours({ ...hours, [key]: { ...hours[key], closed: e.target.checked } })}
                     />
-                    <span className="text-sm text-gray-600">Fechado</span>
+                    Fechado
                   </label>
                 </div>
               ))}
             </div>
-            <div className="flex justify-end mt-4">
-              <Button>
-                <Save className="mr-2 h-4 w-4" />
-                Salvar Horários
-              </Button>
+            <div className="mt-4">
+              <SaveBtn section="hours" label="Salvar horários" onClick={() => save("hours", { businessHours: hours }, "Horários salvos")} />
             </div>
           </CardContent>
         </Card>
 
-        {/* Payment Methods */}
-        <Card>
-          <CardHeader>
-            <div className="flex items-center gap-2">
-              <CreditCard className="h-5 w-5 text-blue-600" />
-              <CardTitle>Formas de Pagamento</CardTitle>
-            </div>
-            <CardDescription>
-              Selecione os métodos de pagamento aceitos
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-3">
-              <label className="flex items-center gap-3 p-3 border rounded-lg hover:bg-gray-50 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={paymentMethods.cash}
-                  onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                    setPaymentMethods({ ...paymentMethods, cash: e.target.checked })
-                  }
-                  className="rounded"
-                />
-                <div>
-                  <div className="font-medium">Dinheiro</div>
-                  <div className="text-sm text-gray-500">Pagamento em espécie</div>
-                </div>
-              </label>
+        <SoonCard icon={<CreditCard className="h-5 w-5 text-gray-500" />} title="Formas de Pagamento" text="Escolha os métodos aceitos pelo seu negócio. Disponível em uma próxima versão." />
+        <SoonCard icon={<Bell className="h-5 w-5 text-gray-500" />} title="Notificações" text="Defina quais avisos você quer receber. Disponível em uma próxima versão." />
 
-              <label className="flex items-center gap-3 p-3 border rounded-lg hover:bg-gray-50 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={paymentMethods.debitCard}
-                  onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                    setPaymentMethods({ ...paymentMethods, debitCard: e.target.checked })
-                  }
-                  className="rounded"
-                />
-                <div>
-                  <div className="font-medium">Cartão de Débito</div>
-                  <div className="text-sm text-gray-500">Débito na hora</div>
-                </div>
-              </label>
-
-              <label className="flex items-center gap-3 p-3 border rounded-lg hover:bg-gray-50 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={paymentMethods.creditCard}
-                  onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                    setPaymentMethods({ ...paymentMethods, creditCard: e.target.checked })
-                  }
-                  className="rounded"
-                />
-                <div>
-                  <div className="font-medium">Cartão de Crédito</div>
-                  <div className="text-sm text-gray-500">Parcelamento disponível</div>
-                </div>
-              </label>
-
-              <label className="flex items-center gap-3 p-3 border rounded-lg hover:bg-gray-50 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={paymentMethods.pix}
-                  onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                    setPaymentMethods({ ...paymentMethods, pix: e.target.checked })
-                  }
-                  className="rounded"
-                />
-                <div>
-                  <div className="font-medium">PIX</div>
-                  <div className="text-sm text-gray-500">Transferência instantânea</div>
-                </div>
-              </label>
-
-              <label className="flex items-center gap-3 p-3 border rounded-lg hover:bg-gray-50 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={paymentMethods.bankTransfer}
-                  onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                    setPaymentMethods({ ...paymentMethods, bankTransfer: e.target.checked })
-                  }
-                  className="rounded"
-                />
-                <div>
-                  <div className="font-medium">Transferência Bancária</div>
-                  <div className="text-sm text-gray-500">TED/DOC</div>
-                </div>
-              </label>
-            </div>
-            <div className="flex justify-end mt-4">
-              <Button>
-                <Save className="mr-2 h-4 w-4" />
-                Salvar Métodos
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Notifications */}
-        <Card>
-          <CardHeader>
-            <div className="flex items-center gap-2">
-              <Bell className="h-5 w-5 text-blue-600" />
-              <CardTitle>Notificações</CardTitle>
-            </div>
-            <CardDescription>
-              Configure as notificações que deseja receber
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-3">
-              <label className="flex items-center justify-between p-3 border rounded-lg hover:bg-gray-50 cursor-pointer">
-                <div>
-                  <div className="font-medium">Novos Pedidos</div>
-                  <div className="text-sm text-gray-500">Receba notificações de novos pedidos</div>
-                </div>
-                <input
-                  type="checkbox"
-                  checked={notifications.newOrders}
-                  onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                    setNotifications({ ...notifications, newOrders: e.target.checked })
-                  }
-                  className="rounded"
-                />
-              </label>
-
-              <label className="flex items-center justify-between p-3 border rounded-lg hover:bg-gray-50 cursor-pointer">
-                <div>
-                  <div className="font-medium">Atualizações de Pedidos</div>
-                  <div className="text-sm text-gray-500">Mudanças de status dos pedidos</div>
-                </div>
-                <input
-                  type="checkbox"
-                  checked={notifications.orderUpdates}
-                  onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                    setNotifications({ ...notifications, orderUpdates: e.target.checked })
-                  }
-                  className="rounded"
-                />
-              </label>
-
-              <label className="flex items-center justify-between p-3 border rounded-lg hover:bg-gray-50 cursor-pointer">
-                <div>
-                  <div className="font-medium">Mensagens de Clientes</div>
-                  <div className="text-sm text-gray-500">Quando clientes enviarem mensagens</div>
-                </div>
-                <input
-                  type="checkbox"
-                  checked={notifications.customerMessages}
-                  onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                    setNotifications({ ...notifications, customerMessages: e.target.checked })
-                  }
-                  className="rounded"
-                />
-              </label>
-
-              <label className="flex items-center justify-between p-3 border rounded-lg hover:bg-gray-50 cursor-pointer">
-                <div>
-                  <div className="font-medium">Resultados de Campanhas</div>
-                  <div className="text-sm text-gray-500">Relatórios de performance</div>
-                </div>
-                <input
-                  type="checkbox"
-                  checked={notifications.campaignResults}
-                  onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                    setNotifications({ ...notifications, campaignResults: e.target.checked })
-                  }
-                  className="rounded"
-                />
-              </label>
-
-              <label className="flex items-center justify-between p-3 border rounded-lg hover:bg-gray-50 cursor-pointer">
-                <div>
-                  <div className="font-medium">Atualizações do Sistema</div>
-                  <div className="text-sm text-gray-500">Novos recursos e melhorias</div>
-                </div>
-                <input
-                  type="checkbox"
-                  checked={notifications.systemUpdates}
-                  onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                    setNotifications({ ...notifications, systemUpdates: e.target.checked })
-                  }
-                  className="rounded"
-                />
-              </label>
-            </div>
-            <div className="flex justify-end mt-4">
-              <Button>
-                <Save className="mr-2 h-4 w-4" />
-                Salvar Preferências
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Security */}
         <Card>
           <CardHeader>
             <div className="flex items-center gap-2">
               <Lock className="h-5 w-5 text-blue-600" />
               <CardTitle>Segurança</CardTitle>
             </div>
-            <CardDescription>
-              Gerencie a segurança da sua conta
-            </CardDescription>
+            <CardDescription>Altere a senha da sua conta</CardDescription>
           </CardHeader>
-          <CardContent className="space-y-4">
-            <div>
-              <label className="text-sm font-medium">Senha Atual</label>
-              <Input type="password" placeholder="Digite sua senha atual" />
-            </div>
-            <div>
-              <label className="text-sm font-medium">Nova Senha</label>
-              <Input type="password" placeholder="Digite a nova senha" />
-            </div>
-            <div>
-              <label className="text-sm font-medium">Confirmar Nova Senha</label>
-              <Input type="password" placeholder="Confirme a nova senha" />
-            </div>
-            <div className="flex justify-end">
-              <Button>
-                <Save className="mr-2 h-4 w-4" />
-                Alterar Senha
-              </Button>
-            </div>
+          <CardContent>
+            <form onSubmit={changePassword} className="space-y-4">
+              <Field label="Senha atual">
+                <Input required type="password" autoComplete="current-password" value={pwd.currentPassword} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setPwd({ ...pwd, currentPassword: e.target.value })} />
+              </Field>
+              <Field label="Nova senha" hint="Mínimo de 6 caracteres">
+                <Input required type="password" minLength={6} autoComplete="new-password" value={pwd.newPassword} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setPwd({ ...pwd, newPassword: e.target.value })} />
+              </Field>
+              <Field label="Confirmar nova senha">
+                <Input required type="password" minLength={6} autoComplete="new-password" value={pwd.confirm} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setPwd({ ...pwd, confirm: e.target.value })} />
+              </Field>
+              <div className="flex justify-end">
+                <Button type="submit" disabled={saving !== null}>
+                  {saving === "password" ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+                  Alterar senha
+                </Button>
+              </div>
+            </form>
           </CardContent>
         </Card>
       </div>

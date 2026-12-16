@@ -36,6 +36,10 @@ export const authOptions: NextAuthOptions = {
           throw new Error("Credenciais inválidas");
         }
 
+        if (!user.isActive) {
+          throw new Error("Conta desativada. Entre em contato com o suporte.");
+        }
+
         const isPasswordValid = await bcrypt.compare(
           credentials.password,
           user.password
@@ -60,6 +64,17 @@ export const authOptions: NextAuthOptions = {
       if (user) {
         token.id = user.id;
         token.role = user.role;
+      } else if (token.id) {
+        // Revalida a cada leitura de sessão: conta desativada ou removida perde o acesso
+        // (lançar erro aqui faz o NextAuth tratar a sessão como inexistente)
+        const current = await prisma.user.findUnique({
+          where: { id: token.id as string },
+          select: { isActive: true, role: true },
+        });
+        if (!current || !current.isActive) {
+          throw new Error("Conta desativada");
+        }
+        token.role = current.role;
       }
 
       // Update token if session is updated

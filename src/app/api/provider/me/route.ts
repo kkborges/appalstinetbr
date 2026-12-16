@@ -1,48 +1,24 @@
 import { NextResponse } from "next/server";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { z } from "zod";
+import { requireProvider } from "@/lib/api-auth";
 
 export async function GET() {
   try {
-    const session = await getServerSession(authOptions);
-
-    if (!session || session.user.role !== "PROVIDER") {
-      return NextResponse.json(
-        { error: "Acesso negado" },
-        { status: 403 }
-      );
-    }
+    const ctx = await requireProvider("read");
+    if (ctx.error) return ctx.error;
 
     const provider = await prisma.provider.findUnique({
-      where: { userId: session.user.id },
+      where: { id: ctx.provider.id },
       include: {
-        categories: {
-          include: {
-            category: true,
-          },
-        },
-        subscription: {
-          include: {
-            plan: true,
-          },
-        },
-        _count: {
-          select: {
-            products: true,
-            orders: true,
-            reviews: true,
-            interactions: true,
-          },
-        },
+        categories: { include: { category: true } },
+        subscription: { include: { plan: true } },
+        _count: { select: { products: true, orders: true, reviews: true, interactions: true } },
       },
     });
 
     if (!provider) {
-      return NextResponse.json(
-        { error: "Fornecedor não encontrado" },
-        { status: 404 }
-      );
+      return NextResponse.json({ error: "Fornecedor não encontrado" }, { status: 404 });
     }
 
     // Calculate average rating
@@ -61,6 +37,7 @@ export async function GET() {
         ...provider,
         avgRating: Math.round(avgRating * 10) / 10,
       },
+      memberRole: ctx.memberRole,
     });
   } catch (error) {
     console.error("Provider fetch error:", error);
@@ -69,4 +46,45 @@ export async function GET() {
       { status: 500 }
     );
   }
+}
+
+const patchSchema = z.object({
+  tradeName: z.string().trim().min(2, "Nome fantasia deve ter no mínimo 2 caracteres").nullable().optional(),
+  description: z.string().nullable().optional(),
+  phone: z.string().trim().min(8, "Telefone inválido").optional(),
+  whatsapp: z.string().nullable().optional(),
+  website: z.string().nullable().optional(),
+  instagram: z.string().nullable().optional(),
+  facebook: z.string().nullable().optional(),
+  street: z.string().trim().min(2).optional(),
+  number: z.string().trim().min(1).optional(),
+  complement: z.string().nullable().optional(),
+  neighborhood: z.string().trim().min(2).optional(),
+  city: z.string().trim().min(2).optional(),
+  state: z.string().trim().length(2, "Estado deve ter 2 letras (UF)").optional(),
+  zipCode: z.string().trim().min(8, "CEP inválido").optional(),
+  latitude: z.number().min(-90).max(90).optional(),
+  longitude: z.number().min(-180).max(180).optional(),
+  businessHours: z
+    .record(
+      z.string(),
+      z.object({ open: z.string(), close: z.string(), closed: z.boolean() })
+    )
+    .optional(),
+});
+
+// Editar dados do negócio (somente o proprietário). Razão social e documento não são editáveis aqui.
+export async function PATCH(request: Request) {
+  const ctx = await requireProvider("owner");
+  if (ctx.error) return ctx.error;
+
+  const parsed = patchSchema.safeParse(await request.json().catch(() => null));
+  if (!parsed.success) {
+    return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "Dados inválidos" }, { status: 400 });
+  }
+  const provider = await prisma.provider.update({
+    where: { id: ctx.provider.id },
+    data: parsed.data,
+  });
+  return NextResponse.json({ provider });
 }

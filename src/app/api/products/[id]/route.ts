@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { getProviderContext } from "@/lib/api-auth";
 
 export async function GET(
   request: Request,
@@ -61,9 +62,11 @@ export async function PATCH(
     const { id } = await params;
 
     // Get provider
-    const provider = await prisma.provider.findUnique({
-      where: { userId: session.user.id },
-    });
+    const ctx = await getProviderContext(session.user.id);
+    if (ctx?.memberRole === "VIEWER") {
+      return NextResponse.json({ error: "Seu perfil é somente leitura" }, { status: 403 });
+    }
+    const provider = ctx?.provider ?? null;
 
     if (!provider) {
       return NextResponse.json(
@@ -125,9 +128,11 @@ export async function DELETE(
     const { id } = await params;
 
     // Get provider
-    const provider = await prisma.provider.findUnique({
-      where: { userId: session.user.id },
-    });
+    const ctx = await getProviderContext(session.user.id);
+    if (ctx?.memberRole === "VIEWER") {
+      return NextResponse.json({ error: "Seu perfil é somente leitura" }, { status: 403 });
+    }
+    const provider = ctx?.provider ?? null;
 
     if (!provider) {
       return NextResponse.json(

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { getProviderContext } from "@/lib/api-auth";
 
 export async function PATCH(
   request: Request,
@@ -30,9 +31,11 @@ export async function PATCH(
 
     // Only provider or admin can update
     if (session.user.role === "PROVIDER") {
-      const provider = await prisma.provider.findUnique({
-        where: { userId: session.user.id },
-      });
+      const ctx = await getProviderContext(session.user.id);
+    if (ctx?.memberRole === "VIEWER") {
+      return NextResponse.json({ error: "Seu perfil é somente leitura" }, { status: 403 });
+    }
+    const provider = ctx?.provider ?? null;
 
       if (!provider || provider.id !== order.providerId) {
         return NextResponse.json({ error: "Acesso negado" }, { status: 403 });

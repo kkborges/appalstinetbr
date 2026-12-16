@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { findProviderForUser } from "@/lib/api-auth";
 import { z } from "zod";
 
 const orderSchema = z.object({
@@ -125,9 +126,7 @@ export async function GET(request: Request) {
     if (session.user.role === "CLIENT") {
       where.clientId = session.user.id;
     } else if (session.user.role === "PROVIDER") {
-      const provider = await prisma.provider.findUnique({
-        where: { userId: session.user.id },
-      });
+      const provider = await findProviderForUser(session.user.id);
 
       if (!provider) {
         return NextResponse.json(

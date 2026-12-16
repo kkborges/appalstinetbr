@@ -89,6 +89,7 @@ model User {
   phone         String?
   document      String?   @unique // CPF or CNPJ
   role          UserRole  @default(CLIENT)
+  isActive      Boolean   @default(true)
   image         String?
 
   // Geolocation - usando Unsupported para PostGIS

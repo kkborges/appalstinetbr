@@ -912,3 +912,29 @@ CLOUDINARY_API_SECRET=""
 - Edição de produto é `PATCH /api/products/[id]` (não PUT)
 - Observação: a Loja Demo (seed) fica a ~2,6 km da localização padrão (Av. Paulista), fora do raio padrão de 2 km
 - Credenciais do seed (somente desenvolvimento): admin@marketplace.com / admin123 · fornecedor@marketplace.com / provider123
+
+
+---
+
+## ✅ CRUDs implementados (API + tela, validados no navegador)
+
+| Área | Tela | O que faz | Regra de acesso |
+|---|---|---|---|
+| Admin | `/admin/categories` | Criar/editar/excluir categorias e subcategorias; exclusão bloqueada (409) se houver produtos/fornecedores | só ADMIN |
+| Admin | `/admin/providers` | Listar, verificar/revogar (`isVerified`), ativar/desativar (bloqueia login do dono e da equipe) | só ADMIN |
+| Admin | `/admin/users` | Listar, criar contas ADMIN/FISCAL/CLIENT, bloquear/desbloquear (não bloqueia a si mesmo) | só ADMIN |
+| Fornecedor | `/provider/campaigns` | Criar/editar/pausar/retomar/excluir; datas e orçamento validados | OWNER/OPERATOR escrevem; VIEWER só lê |
+| Fornecedor | `/provider/users` | Equipe: adicionar, mudar perfil, desativar, remover | só OWNER |
+| Fornecedor | `/provider/settings` | Dados do negócio, endereço, horários, troca de senha | OWNER edita; qualquer um troca a própria senha |
+
+- `User.isActive` (novo campo): conta desativada não loga e perde a sessão na hora (revalidada a cada leitura)
+- Equipe: membros (`ProviderUser`) enxergam o fornecedor do dono; `VIEWER` não escreve em produtos, pedidos nem campanhas
+- Helpers: `src/lib/api-auth.ts` (`requireRole`, `requireProvider`), `src/lib/api-client.ts`, `src/components/ui/modal.tsx`
+- Testes executados: API 87/87, navegador (3 perfis + membro somente leitura) sem falhas, 13 páginas sem erro de console
+
+### Ainda NÃO são CRUD real (dados fictícios ou sem modelo no banco)
+- `/admin/dashboard` e `/admin/analytics`: métricas fictícias (precisam de agregações reais)
+- `/admin/fiscal`: simula revisão de documentos, mas o schema só tem `Verification` (vistoria em campo por um FISCAL); precisa de decisão de produto
+- `/admin/settings`: configurações do sistema sem tabela no banco
+- Formas de pagamento e notificações do fornecedor: sem tabela; marcadas "Em breve"
+- Checkout/pedidos do cliente, avaliações e upload de imagens: não validados de ponta a ponta
