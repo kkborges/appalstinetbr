@@ -155,6 +155,13 @@ export default function HomePage() {
           </Link>
         </div>
 
+        <p className="mt-8 text-center text-gray-700">
+          Tem um negócio e quer vender para quem está perto?{" "}
+          <Link href="/auth/register-provider" className="font-semibold text-purple-700 underline hover:text-purple-900">
+            Cadastre-se como fornecedor
+          </Link>
+        </p>
+
         {/* Features */}
         <div className="mt-24 text-center">
           <h3 className="text-2xl font-bold text-gray-900 mb-12">Por que escolher nossa plataforma?</h3>

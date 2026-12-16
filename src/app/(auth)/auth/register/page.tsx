@@ -149,6 +149,12 @@ export default function RegisterPage() {
             </Button>
 
             <div className="text-center text-sm">
+              Tem um negócio?{" "}
+              <Link href="/auth/register-provider" className="font-medium text-primary hover:underline">
+                Cadastre-o como fornecedor
+              </Link>
+            </div>
+            <div className="text-center text-sm">
               Já tem uma conta?{" "}
               <Link
                 href="/auth/login"
