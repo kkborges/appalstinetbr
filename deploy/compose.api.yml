@@ -60,6 +60,7 @@ services:
       REPO_URL: ${REPO_URL:-https://github.com/kkborges/appalstinetbr.git}
       REPO_REF: ${REPO_REF:?defina REPO_REF (SHA completo do commit)}
       NEXT_TELEMETRY_DISABLED: "1"
+      UPLOAD_DIR: /home/node/uploads
       NEXTAUTH_URL: ${NEXTAUTH_URL:?defina NEXTAUTH_URL}
       ADMIN_EMAIL: ${ADMIN_EMAIL:?defina ADMIN_EMAIL}
       ADMIN_NAME: ${ADMIN_NAME:-Administrador}

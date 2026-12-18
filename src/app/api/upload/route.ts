@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
+import { saveLocalImage } from "@/lib/local-storage";
 
 export async function POST(request: Request) {
   try {
@@ -13,13 +14,6 @@ export async function POST(request: Request) {
     if (session.user.role === "CLIENT") {
       return NextResponse.json({ error: "Acesso negado" }, { status: 403 });
     }
-    if (!process.env.CLOUDINARY_CLOUD_NAME) {
-      return NextResponse.json(
-        { error: "Envio de imagens não configurado no servidor (CLOUDINARY_CLOUD_NAME)." },
-        { status: 503 }
-      );
-    }
-
     const formData = await request.formData();
     const file = formData.get("file") as File;
 
@@ -44,6 +38,15 @@ export async function POST(request: Request) {
         { error: "Arquivo muito grande. Máximo: 5MB" },
         { status: 400 }
       );
+    }
+
+    // Sem Cloudinary: grava no disco do servidor (volume persistente) e serve por /api/uploads/<arquivo>
+    if (!process.env.CLOUDINARY_CLOUD_NAME) {
+      const name = await saveLocalImage(Buffer.from(await file.arrayBuffer()));
+      if (!name) {
+        return NextResponse.json({ error: "Formato inválido. Use JPG, PNG, WEBP ou GIF." }, { status: 400 });
+      }
+      return NextResponse.json({ url: `/api/uploads/${name}`, publicId: name });
     }
 
     // Upload to Cloudinary

@@ -7,9 +7,13 @@ export const productSchema = z.object({
   categoryId: z.string().min(1, "Selecione uma categoria"),
   subcategoryId: z.string().min(1).nullable().optional(),
   images: z
-    .array(z.string().url("Imagem inválida").refine((u) => /^https?:\/\//i.test(u), "Imagem inválida"))
-    .min(1, "Adicione pelo menos uma imagem")
-    .max(10, "No máximo 10 imagens"),
+    .array(
+      z
+        .string()
+        .refine((u) => /^\/api\/uploads\/[a-f0-9]{32}\.(jpg|png|webp|gif)$/.test(u) || /^https?:\/\/\S+$/i.test(u), "Imagem inválida")
+    )
+    .max(10, "No máximo 10 imagens")
+    .default([]), // foto opcional
   hasStock: z.boolean().default(false),
   stock: z.number().int("Estoque deve ser inteiro").min(0, "Estoque não pode ser negativo").nullable().optional(),
   isFeatured: z.boolean().default(false),
