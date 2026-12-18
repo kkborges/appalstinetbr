@@ -43,6 +43,17 @@ services:
       start_period: 60s
     mem_limit: 1g
 
+  # Opcional (--profile proxy): HTTPS automático com Let's Encrypt. Só use se NADA mais escutar nas portas 80/443.
+  proxy:
+    profiles: ["proxy"]
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on: [app]
+    command: ["caddy", "reverse-proxy", "--from", "${PROXY_DOMAIN:-localhost}", "--to", "app:3000"]
+    ports: ["80:80", "443:443"]
+    volumes: [caddy_data:/data]
+    mem_limit: 128m
+
   backup:
     image: postgis/postgis:16-3.4-alpine
     restart: unless-stopped
@@ -60,3 +71,4 @@ services:
 volumes:
   pgdata:
   backups:
+  caddy_data:

@@ -5,6 +5,26 @@ ensaio completo feito com a imagem real (banco vazio → migrações → adminis
 reinício → backup e restauração). O que **não** foi possível testar está listado na seção
 [O que ainda não foi verificado](#o-que-ainda-não-foi-verificado).
 
+## Início rápido — `marketplace.soservices.com.br`
+
+O registro DNS **já foi criado** (`marketplace` → `179.198.101.4`; o registro `app` não foi tocado). No VPS, como root:
+
+```bash
+mkdir -p /opt/marketplace && cd /opt/marketplace
+B=https://raw.githubusercontent.com/kkborges/appalstinetbr/claude/location-marketplace-app-01GqWkEf4C18pCCZESiF7qoR/deploy
+curl -fsSLO $B/init-env.sh && curl -fsSLO $B/deploy-vps.sh
+
+bash init-env.sh seu-email@dominio.com.br   # gera os segredos AQUI e mostra a senha do admin uma única vez
+bash deploy-vps.sh                          # constrói, sobe e diz qual é o passo de HTTPS para o proxy do servidor
+```
+
+Ao final, o script identifica o que ocupa as portas 80/443 (nginx, Caddy, Traefik...) e imprime o trecho exato de
+configuração para `marketplace.soservices.com.br`. Se **nada** escutar nelas, rode `PROXY=caddy bash deploy-vps.sh`
+para um Caddy próprio com HTTPS automático (Let's Encrypt). Por fim: `curl -s https://marketplace.soservices.com.br/api/health`.
+
+> O "certificado automático da Hostinger" é da hospedagem compartilhada. No VPS o HTTPS vem do proxy instalado no
+> próprio servidor (o que já atende `las.` e `api.soservices.com.br`); o app só precisa ficar atrás dele.
+
 ## 1. Por que o VPS e não a hospedagem compartilhada
 
 A hospedagem compartilhada da Hostinger só oferece **MySQL**; este projeto usa **PostgreSQL com PostGIS**
@@ -27,7 +47,7 @@ Internet ──► [seu proxy HTTPS no VPS: nginx/Caddy]  ──► 127.0.0.1:13
 
 | Item | O que decidir |
 |---|---|
-| **Domínio** | Ex.: `marketplace.seudominio.com.br`. Crie um registro **A** apontando para o IP do VPS (`179.198.101.4`). |
+| **Domínio** | Ex.: `marketplace.seudominio.com.br`. Registro **A** → IP do VPS (`179.198.101.4`). *Para `marketplace.soservices.com.br` já está criado.* |
 | **Proxy HTTPS** | Descubra o que já atende as portas 80/443 no VPS (`ss -ltnp \| grep -E ':80\|:443'`). Use o mesmo (veja §5). **Não suba outro na 80/443.** |
 | **Imagens** | Precisa de conta no [Cloudinary](https://cloudinary.com) (plano gratuito serve). Sem ele o app funciona, mas o envio de fotos responde "não configurado". |
 | **Mapa** | O mapa usa os tiles públicos do OpenStreetMap, cuja [política](https://operations.osmfoundation.org/policies/tiles/) **não permite uso comercial/intenso**. Para produção real, contrate um provedor de tiles (MapTiler, Stadia, Mapbox) e troque a URL em `src/components/maps/map-client.tsx`. |
