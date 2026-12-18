@@ -6,6 +6,7 @@ import { onlyDigits, validateDocument } from "@/lib/document";
 import { isUniqueViolation } from "@/lib/api-auth";
 import { getSettings } from "@/lib/settings";
 import { clientIp, rateLimit, tooManyRequests } from "@/lib/rate-limit";
+import { phoneSchema, cepSchema, ufSchema, emptyToUndefined } from "@/lib/br";
 
 const schema = z.object({
   // acesso
@@ -17,16 +18,17 @@ const schema = z.object({
   tradeName: z.string().trim().min(2).optional(),
   document: z.string().refine(validateDocument, "CPF ou CNPJ inválido"),
   description: z.string().trim().max(1000).optional(),
-  phone: z.string().trim().min(8, "Telefone inválido"),
-  whatsapp: z.string().trim().min(8).optional(),
+  phone: phoneSchema,
+  whatsapp: z.preprocess(emptyToUndefined, phoneSchema.optional()),
+  // (formato BR validado em @/lib/br)
   // endereço e localização
   street: z.string().trim().min(2, "Informe a rua"),
   number: z.string().trim().min(1, "Informe o número"),
   complement: z.string().trim().optional(),
   neighborhood: z.string().trim().min(2, "Informe o bairro"),
   city: z.string().trim().min(2, "Informe a cidade"),
-  state: z.string().trim().length(2, "Estado deve ter 2 letras (UF)"),
-  zipCode: z.string().trim().min(8, "CEP inválido"),
+  state: ufSchema,
+  zipCode: cepSchema,
   latitude: z.number().min(-90).max(90),
   longitude: z.number().min(-180).max(180),
   categoryIds: z.array(z.string().min(1)).min(1, "Escolha ao menos uma categoria").max(5, "Escolha no máximo 5 categorias"),

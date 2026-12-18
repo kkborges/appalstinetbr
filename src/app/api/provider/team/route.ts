@@ -3,6 +3,7 @@ import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requireProvider, isUniqueViolation } from "@/lib/api-auth";
+import { phoneSchema, cepSchema, ufSchema, emptyToUndefined } from "@/lib/br";
 
 const userSelect = { id: true, name: true, email: true, phone: true, isActive: true, createdAt: true } as const;
 
@@ -26,7 +27,7 @@ const createSchema = z.object({
   name: z.string().trim().min(3, "Nome deve ter no mínimo 3 caracteres"),
   email: z.string().email("Email inválido"),
   password: z.string().min(6, "Senha deve ter no mínimo 6 caracteres"),
-  phone: z.string().optional(),
+  phone: z.preprocess(emptyToUndefined, phoneSchema.optional()),
   role: z.enum(["OPERATOR", "VIEWER"]),
 });
 

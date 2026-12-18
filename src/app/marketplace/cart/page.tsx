@@ -15,6 +15,7 @@ import { useSiteSettings } from "@/lib/use-site-settings";
 import { api } from "@/lib/api-client";
 import { brl, PAYMENT_METHOD_LABEL } from "@/lib/orders";
 import { Minus, Plus, Trash2, Loader2, ShoppingCart, AlertTriangle } from "lucide-react";
+import { PhoneInput, DocumentInput, UfInput, CepInput } from "@/components/ui/masked-inputs";
 
 interface PublicProduct {
   id: string;
@@ -246,11 +247,11 @@ export default function CartPage() {
                           </Field>
                         </div>
                         <Field label="UF">
-                          <Input required maxLength={2} minLength={2} value={address.state} onChange={set("state")} />
+                          <UfInput required minLength={2} value={address.state} onValue={(v) => setAddress((a) => ({ ...a, state: v }))} />
                         </Field>
                       </div>
                       <Field label="CEP">
-                        <Input required minLength={8} value={address.zipCode} onChange={set("zipCode")} placeholder="00000-000" />
+                        <CepInput required minLength={9} value={address.zipCode} onValue={(v) => setAddress((a) => ({ ...a, zipCode: v }))} onAddress={(x) => setAddress((a) => ({ ...a, street: x.street || a.street, neighborhood: x.neighborhood || a.neighborhood, city: x.city || a.city, state: x.state || a.state }))} />
                       </Field>
                       <Field label="Forma de pagamento" hint="O pagamento é feito diretamente ao fornecedor, na entrega ou retirada.">
                         <select value={payment} onChange={(e) => setPayment(e.target.value as keyof typeof PAYMENT_METHOD_LABEL)} className="w-full rounded-md border border-gray-300 px-3 py-2">

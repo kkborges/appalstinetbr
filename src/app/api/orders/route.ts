@@ -6,6 +6,7 @@ import { findProviderForUser, requireRole } from "@/lib/api-auth";
 import { z } from "zod";
 import { getSettings } from "@/lib/settings";
 import { rateLimit, tooManyRequests } from "@/lib/rate-limit";
+import { phoneSchema, cepSchema, ufSchema, emptyToUndefined } from "@/lib/br";
 
 const orderSchema = z.object({
   providerId: z.string().min(1),
@@ -20,8 +21,8 @@ const orderSchema = z.object({
     complement: z.string().optional(),
     neighborhood: z.string().trim().min(2, "Informe o bairro"),
     city: z.string().trim().min(2, "Informe a cidade"),
-    state: z.string().trim().length(2, "Estado deve ter 2 letras (UF)"),
-    zipCode: z.string().trim().min(8, "CEP inválido"),
+    state: ufSchema,
+    zipCode: cepSchema,
   }),
   clientNotes: z.string().max(500).optional(),
 });

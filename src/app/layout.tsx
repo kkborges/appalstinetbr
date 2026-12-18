@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { SessionProvider } from "@/components/providers/session-provider";
 import { Toaster } from "@/components/ui/toaster";
@@ -7,6 +7,14 @@ export const metadata: Metadata = {
   title: "Location Marketplace - Encontre fornecedores e serviços próximos",
   description: "Marketplace baseado em geolocalização que conecta você a fornecedores e prestadores de serviços na sua região.",
   keywords: ["marketplace", "localização", "fornecedores", "serviços", "geolocalização"],
+  appleWebApp: { capable: true, title: "Marketplace", statusBarStyle: "default" },
+  icons: { apple: "/pwa-icon/180" },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#7c3aed",
+  width: "device-width",
+  initialScale: 1,
 };
 
 export default function RootLayout({

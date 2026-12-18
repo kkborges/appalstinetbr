@@ -2,11 +2,12 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requireRole, isNotFound } from "@/lib/api-auth";
+import { phoneSchema, cepSchema, ufSchema, emptyToUndefined } from "@/lib/br";
 
 const schema = z.object({
   isActive: z.boolean().optional(),
   name: z.string().trim().min(3, "Nome deve ter no mínimo 3 caracteres").optional(),
-  phone: z.string().nullable().optional(),
+  phone: z.preprocess((v) => (typeof v === "string" && v.trim() === "" ? null : v), phoneSchema.nullable().optional()),
 });
 
 // Ativar/bloquear e editar dados básicos (somente ADMIN)

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { z } from "zod";
 import { requireProvider } from "@/lib/api-auth";
+import { phoneSchema, cepSchema, ufSchema, emptyToUndefined } from "@/lib/br";
 
 export async function GET() {
   try {
@@ -51,8 +52,8 @@ export async function GET() {
 const patchSchema = z.object({
   tradeName: z.string().trim().min(2, "Nome fantasia deve ter no mínimo 2 caracteres").nullable().optional(),
   description: z.string().nullable().optional(),
-  phone: z.string().trim().min(8, "Telefone inválido").optional(),
-  whatsapp: z.string().nullable().optional(),
+  phone: phoneSchema.optional(),
+  whatsapp: z.preprocess((v) => (typeof v === "string" && v.trim() === "" ? null : v), phoneSchema.nullable().optional()),
   website: z.string().nullable().optional(),
   instagram: z.string().nullable().optional(),
   facebook: z.string().nullable().optional(),
@@ -61,8 +62,8 @@ const patchSchema = z.object({
   complement: z.string().nullable().optional(),
   neighborhood: z.string().trim().min(2).optional(),
   city: z.string().trim().min(2).optional(),
-  state: z.string().trim().length(2, "Estado deve ter 2 letras (UF)").optional(),
-  zipCode: z.string().trim().min(8, "CEP inválido").optional(),
+  state: ufSchema.optional(),
+  zipCode: cepSchema.optional(),
   latitude: z.number().min(-90).max(90).optional(),
   longitude: z.number().min(-180).max(180).optional(),
   businessHours: z

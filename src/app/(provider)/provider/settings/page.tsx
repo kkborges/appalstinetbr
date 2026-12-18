@@ -8,6 +8,7 @@ import { Field } from "@/components/ui/modal";
 import { useToast } from "@/components/ui/use-toast";
 import { api } from "@/lib/api-client";
 import { Save, Store, MapPin, Clock, CreditCard, Bell, Lock, Loader2 } from "lucide-react";
+import { PhoneInput, DocumentInput, UfInput, CepInput } from "@/components/ui/masked-inputs";
 
 type Hours = Record<string, { open: string; close: string; closed: boolean }>;
 const DAYS: [string, string][] = [
@@ -188,7 +189,9 @@ export default function SettingsPage() {
                 <Input disabled value={data.document} readOnly />
               </Field>
               {text("tradeName", "Nome fantasia")}
-              {text("phone", "Telefone")}
+              <Field label="Telefone">
+                <PhoneInput disabled={!isOwner} value={data.phone ?? ""} onValue={(v) => set("phone", v)} />
+              </Field>
             </div>
             <Field label="Descrição do negócio">
               <textarea
@@ -199,7 +202,9 @@ export default function SettingsPage() {
               />
             </Field>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              {text("whatsapp", "WhatsApp")}
+              <Field label="WhatsApp">
+                <PhoneInput disabled={!isOwner} value={data.whatsapp ?? ""} onValue={(v) => set("whatsapp", v)} />
+              </Field>
               {text("website", "Website")}
               {text("instagram", "Instagram")}
               {text("facebook", "Facebook")}
@@ -245,8 +250,22 @@ export default function SettingsPage() {
             </div>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
               {text("city", "Cidade")}
-              {text("state", "Estado (UF)", { maxLength: 2 })}
-              {text("zipCode", "CEP")}
+              <Field label="Estado (UF)">
+                <UfInput disabled={!isOwner} value={data.state ?? ""} onValue={(v) => set("state", v)} />
+              </Field>
+              <Field label="CEP">
+                <CepInput
+                  disabled={!isOwner}
+                  value={data.zipCode ?? ""}
+                  onValue={(v) => set("zipCode", v)}
+                  onAddress={(a) => {
+                    if (a.street) set("street", a.street);
+                    if (a.neighborhood) set("neighborhood", a.neighborhood);
+                    if (a.city) set("city", a.city);
+                    if (a.state) set("state", a.state);
+                  }}
+                />
+              </Field>
             </div>
             <SaveBtn
               section="address"

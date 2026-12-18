@@ -10,6 +10,7 @@ import { Field } from "@/components/ui/modal";
 import { useToast } from "@/components/ui/use-toast";
 import { api } from "@/lib/api-client";
 import { Store, MapPin, Loader2, CheckCircle } from "lucide-react";
+import { PhoneInput, DocumentInput, UfInput, CepInput } from "@/components/ui/masked-inputs";
 
 interface Category {
   id: string;
@@ -134,13 +135,13 @@ export default function RegisterProviderPage() {
                 <Input value={form.tradeName} onChange={set("tradeName")} />
               </Field>
               <Field label="CPF ou CNPJ">
-                <Input required value={form.document} onChange={set("document")} inputMode="numeric" placeholder="somente números ou com pontuação" />
+                <DocumentInput required value={form.document} onValue={(v) => setForm((f) => ({ ...f, document: v }))} />
               </Field>
               <Field label="Telefone do negócio">
-                <Input required minLength={8} value={form.phone} onChange={set("phone")} />
+                <PhoneInput required value={form.phone} onValue={(v) => setForm((f) => ({ ...f, phone: v }))} />
               </Field>
               <Field label="WhatsApp (opcional)">
-                <Input value={form.whatsapp} onChange={set("whatsapp")} />
+                <PhoneInput value={form.whatsapp} onValue={(v) => setForm((f) => ({ ...f, whatsapp: v }))} />
               </Field>
               <div className="md:col-span-2">
                 <Field label="Descrição (opcional)">
@@ -204,12 +205,12 @@ export default function RegisterProviderPage() {
               </div>
               <div className="md:col-span-1">
                 <Field label="UF">
-                  <Input required minLength={2} maxLength={2} value={form.state} onChange={set("state")} />
+                  <UfInput required minLength={2} value={form.state} onValue={(v) => setForm((f) => ({ ...f, state: v }))} />
                 </Field>
               </div>
               <div className="md:col-span-1">
                 <Field label="CEP">
-                  <Input required minLength={8} value={form.zipCode} onChange={set("zipCode")} />
+                  <CepInput required minLength={9} value={form.zipCode} onValue={(v) => setForm((f) => ({ ...f, zipCode: v }))} onAddress={(a) => setForm((f) => ({ ...f, street: a.street || f.street, neighborhood: a.neighborhood || f.neighborhood, city: a.city || f.city, state: a.state || f.state }))} />
                 </Field>
               </div>
 

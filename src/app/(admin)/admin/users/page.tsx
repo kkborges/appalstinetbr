@@ -9,6 +9,7 @@ import { Modal, Field } from "@/components/ui/modal";
 import { useToast } from "@/components/ui/use-toast";
 import { api } from "@/lib/api-client";
 import { Search, Users, Shield, Store, User, Ban, CheckCircle, Plus, Loader2 } from "lucide-react";
+import { PhoneInput, DocumentInput, UfInput, CepInput } from "@/components/ui/masked-inputs";
 
 type UserRole = "CLIENT" | "PROVIDER" | "ADMIN" | "FISCAL";
 interface UserData {
@@ -245,7 +246,7 @@ export default function UsersPage() {
             <Input required type="email" value={form.email} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setForm({ ...form, email: e.target.value })} />
           </Field>
           <Field label="Telefone (opcional)">
-            <Input value={form.phone} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setForm({ ...form, phone: e.target.value })} />
+            <PhoneInput value={form.phone} onValue={(v) => setForm((f) => ({ ...f, phone: v }))} />
           </Field>
           <Field label="Senha inicial" hint="Mínimo de 6 caracteres">
             <Input required type="password" minLength={6} value={form.password} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setForm({ ...form, password: e.target.value })} />

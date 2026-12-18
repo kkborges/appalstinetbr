@@ -102,7 +102,7 @@ services:
       PGDATABASE: marketplace
       PGHOST: db
     volumes: [backups:/backups, "secrets:/secrets:ro"]
-    entrypoint: ["sh", "-c", "export PGPASSWORD=$$(cat /secrets/db_password); while true; do pg_dump -Fc > /backups/db-$$(date +%Y%m%d-%H%M%S).dump && find /backups -name 'db-*.dump' -mtime +14 -delete; sleep 86400; done"]
+    entrypoint: ["sh", "-c", "export PGPASSWORD=$$(cat /secrets/db_password); until pg_isready -q; do sleep 3; done; while true; do pg_dump -Fc > /backups/db-$$(date +%Y%m%d-%H%M%S).dump && find /backups -name 'db-*.dump' -mtime +14 -delete; sleep 86400; done"]
     mem_limit: 256m
 
 volumes:

@@ -8,6 +8,7 @@ import { Modal, Field } from "@/components/ui/modal";
 import { useToast } from "@/components/ui/use-toast";
 import { api } from "@/lib/api-client";
 import { Plus, Search, Users, UserCheck, UserX, Trash2, Crown, Loader2 } from "lucide-react";
+import { PhoneInput, DocumentInput, UfInput, CepInput } from "@/components/ui/masked-inputs";
 
 interface TeamUser {
   id: string;
@@ -283,7 +284,7 @@ export default function ProviderUsersPage() {
             <Input required type="email" value={form.email} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setForm({ ...form, email: e.target.value })} />
           </Field>
           <Field label="Telefone (opcional)">
-            <Input value={form.phone} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setForm({ ...form, phone: e.target.value })} />
+            <PhoneInput value={form.phone} onValue={(v) => setForm((f) => ({ ...f, phone: v }))} />
           </Field>
           <Field label="Senha inicial" hint="Mínimo de 6 caracteres. Informe à pessoa para ela trocar depois.">
             <Input required type="password" minLength={6} value={form.password} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setForm({ ...form, password: e.target.value })} />
