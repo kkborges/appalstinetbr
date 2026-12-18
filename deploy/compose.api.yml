@@ -1,0 +1,94 @@
+# Compose AUTOCONTIDO para a API/painel Docker da Hostinger (só imagens públicas, sem `build`).
+# O app usa node:22-bookworm: no start baixa o commit REPO_REF do GitHub, constrói e inicia.
+# Atualizar = trocar REPO_REF (SHA completo) e recriar o projeto; o volume appdata guarda o build.
+name: marketplace
+services:
+  db:
+    image: postgis/postgis:16-3.4-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-marketplace}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:-marketplace}
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    mem_limit: 1g
+
+  app:
+    image: node:22-bookworm
+    restart: unless-stopped
+    user: node
+    working_dir: /home/node
+    depends_on:
+      db: { condition: service_healthy }
+    volumes: [appdata:/home/node]
+    environment:
+      REPO_URL: ${REPO_URL:-https://github.com/kkborges/appalstinetbr.git}
+      REPO_REF: ${REPO_REF:?defina REPO_REF (SHA completo do commit)}
+      NEXT_TELEMETRY_DISABLED: "1"
+      DATABASE_URL: postgresql://${POSTGRES_USER:-marketplace}:${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-marketplace}?schema=public
+      NEXTAUTH_URL: ${NEXTAUTH_URL:?defina NEXTAUTH_URL}
+      NEXTAUTH_SECRET: ${NEXTAUTH_SECRET:?defina NEXTAUTH_SECRET}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      ADMIN_NAME: ${ADMIN_NAME:-Administrador}
+      ADMIN_RESET_PASSWORD: ${ADMIN_RESET_PASSWORD:-false}
+      ALLOW_INSECURE_URL: ${ALLOW_INSECURE_URL:-false}
+      CLOUDINARY_CLOUD_NAME: ${CLOUDINARY_CLOUD_NAME:-}
+      CLOUDINARY_API_KEY: ${CLOUDINARY_API_KEY:-}
+      CLOUDINARY_API_SECRET: ${CLOUDINARY_API_SECRET:-}
+      NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET: ${NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET:-marketplace}
+    command:
+      - bash
+      - -c
+      - |
+        set -e
+        mkdir -p app && cd app
+        [ -d .git ] || git init -q
+        git remote get-url origin >/dev/null 2>&1 || git remote add origin "$$REPO_URL"
+        git fetch -q --depth 1 origin "$$REPO_REF"
+        git checkout -qf FETCH_HEAD
+        exec bash deploy/bootstrap-run.sh
+    ports: ["127.0.0.1:${APP_PORT:-13100}:3000"]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/api/health >/dev/null || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 900s
+    mem_limit: 3g
+
+  # Opcional (COMPOSE_PROFILES=proxy): HTTPS automático. Só se NADA mais escutar nas portas 80/443.
+  proxy:
+    profiles: ["proxy"]
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on: [app]
+    command: ["caddy", "reverse-proxy", "--from", "${PROXY_DOMAIN:-localhost}", "--to", "app:3000"]
+    ports: ["80:80", "443:443"]
+    volumes: [caddy_data:/data]
+    mem_limit: 128m
+
+  backup:
+    image: postgis/postgis:16-3.4-alpine
+    restart: unless-stopped
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      PGPASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD}
+      PGUSER: ${POSTGRES_USER:-marketplace}
+      PGDATABASE: ${POSTGRES_DB:-marketplace}
+      PGHOST: db
+    volumes: [backups:/backups]
+    entrypoint: ["sh", "-c", "while true; do pg_dump -Fc > /backups/db-$$(date +%Y%m%d-%H%M%S).dump && find /backups -name 'db-*.dump' -mtime +14 -delete; sleep 86400; done"]
+    mem_limit: 256m
+
+volumes:
+  pgdata:
+  appdata:
+  backups:
+  caddy_data:
