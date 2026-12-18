@@ -953,11 +953,17 @@ Preço do pedido confiado ao cliente · fornecedor lendo pedidos de outro (`?pro
 - Sem limite de requisições (rate limit) nos endpoints públicos de cadastro/login
 - Mapa: tiles do OpenStreetMap não foram carregados no ambiente de teste (rede bloqueada)
 
-### Como subir um ambiente novo
+### Deploy em produção
+Guia completo em **[DEPLOY.md](DEPLOY.md)** (VPS Hostinger com Docker; hospedagem compartilhada não serve: só tem MySQL).
+Artefatos: `Dockerfile`, `docker-compose.prod.yml` (app + PostgreSQL/PostGIS + backup diário), `deploy/deploy-vps.sh`,
+`.env.production.example`, migrações em `prisma/migrations`, `npm run seed:prod` (categorias/planos + 1º admin por variável de ambiente),
+`GET /api/health`, limite de tentativas (login/cadastro/pedidos), cabeçalhos de segurança.
+
+### Desenvolvimento local
 ```bash
 npm install --legacy-peer-deps
-cp .env.example .env            # DATABASE_URL, NEXTAUTH_URL, NEXTAUTH_SECRET (+ Cloudinary opcional)
+cp .env.example .env            # DATABASE_URL, NEXTAUTH_URL, NEXTAUTH_SECRET
 ./setup-db.sh                   # cria o banco com PostGIS
-npx prisma db push && npm run db:seed
-npm run build && npm start
+npx prisma db push && npm run db:seed     # seed de DEMONSTRAÇÃO (admin123/provider123): só em desenvolvimento
+RATE_LIMIT=off npm run dev      # RATE_LIMIT=off só para testes automatizados que repetem logins
 ```

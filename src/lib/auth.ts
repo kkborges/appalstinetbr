@@ -3,6 +3,7 @@ import CredentialsProvider from "next-auth/providers/credentials";
 import GoogleProvider from "next-auth/providers/google";
 import { PrismaAdapter } from "@next-auth/prisma-adapter";
 import { prisma } from "@/lib/prisma";
+import { clientIp, rateLimit, resetRateLimit } from "@/lib/rate-limit";
 import bcrypt from "bcryptjs";
 
 // Define UserRole type locally to avoid Prisma generation issues
@@ -21,9 +22,18 @@ export const authOptions: NextAuthOptions = {
         email: { label: "Email", type: "email" },
         password: { label: "Password", type: "password" },
       },
-      async authorize(credentials) {
+      async authorize(credentials, req) {
         if (!credentials?.email || !credentials?.password) {
           throw new Error("Email e senha são obrigatórios");
+        }
+
+        // Limite de tentativas: por IP+email (força bruta numa conta) e por IP (varredura de contas)
+        const ip = clientIp(req?.headers as Record<string, string | string[] | undefined> | undefined);
+        const pairKey = `login:${ip}:${credentials.email.toLowerCase()}`;
+        const pair = rateLimit(pairKey, 8, 15 * 60_000);
+        const perIp = rateLimit(`login:ip:${ip}`, 40, 15 * 60_000);
+        if (!pair.ok || !perIp.ok) {
+          throw new Error("Muitas tentativas de login. Tente novamente em alguns minutos.");
         }
 
         const user = await prisma.user.findUnique({
@@ -49,6 +59,7 @@ export const authOptions: NextAuthOptions = {
           throw new Error("Credenciais inválidas");
         }
 
+        resetRateLimit(pairKey); // login correto zera o contador deste IP+email
         return {
           id: user.id,
           email: user.email,

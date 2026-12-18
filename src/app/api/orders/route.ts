@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { findProviderForUser, requireRole } from "@/lib/api-auth";
 import { z } from "zod";
 import { getSettings } from "@/lib/settings";
+import { rateLimit, tooManyRequests } from "@/lib/rate-limit";
 
 const orderSchema = z.object({
   providerId: z.string().min(1),
@@ -36,6 +37,9 @@ export async function POST(request: Request) {
     const guard = await requireRole("CLIENT");
     if (guard.error) return guard.error;
     const { session } = guard;
+
+    const rl = rateLimit(`order:${session.user.id}`, 30, 60 * 60_000);
+    if (!rl.ok) return tooManyRequests(rl.retryAfter, "Muitos pedidos em pouco tempo. Aguarde um pouco.");
 
     if (!(await getSettings()).ordersEnabled) {
       return NextResponse.json({ error: "Novos pedidos estão temporariamente pausados. Tente novamente mais tarde." }, { status: 503 });

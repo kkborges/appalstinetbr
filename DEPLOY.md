@@ -1,0 +1,177 @@
+# Deploy em produção (VPS Hostinger)
+
+Este guia leva o projeto do repositório até um endereço `https://` funcionando. Foi escrito a partir de um
+ensaio completo feito com a imagem real (banco vazio → migrações → administrador → jornada de compra →
+reinício → backup e restauração). O que **não** foi possível testar está listado na seção
+[O que ainda não foi verificado](#o-que-ainda-não-foi-verificado).
+
+## 1. Por que o VPS e não a hospedagem compartilhada
+
+A hospedagem compartilhada da Hostinger só oferece **MySQL**; este projeto usa **PostgreSQL com PostGIS**
+(`ILIKE`, JSON, extensão geoespacial). Trocar de banco seria uma reescrita, não um deploy. O **VPS** (Ubuntu +
+Docker) roda PostgreSQL normalmente e isola o projeto dos demais sites da conta.
+
+> ⚠️ O VPS `srv2041964` **já roda outros projetos** (`las-v5-*`, `voz_em_jogo_*`, um registry...). Por isso o
+> deploy é discreto: projeto Docker próprio (`marketplace`), banco próprio, rede própria, app publicado **apenas
+> em `127.0.0.1`** numa porta livre, limites de memória. O script recusa subir se a porta estiver ocupada por
+> outro serviço.
+
+```
+Internet ──► [seu proxy HTTPS no VPS: nginx/Caddy]  ──► 127.0.0.1:13100 ──► app (Next.js)
+                                                                              │
+                                                       rede interna do projeto ▼
+                                                         db (PostgreSQL+PostGIS)   backup (pg_dump diário)
+```
+
+## 2. Antes de começar (decisões suas)
+
+| Item | O que decidir |
+|---|---|
+| **Domínio** | Ex.: `marketplace.seudominio.com.br`. Crie um registro **A** apontando para o IP do VPS (`179.198.101.4`). |
+| **Proxy HTTPS** | Descubra o que já atende as portas 80/443 no VPS (`ss -ltnp \| grep -E ':80\|:443'`). Use o mesmo (veja §5). **Não suba outro na 80/443.** |
+| **Imagens** | Precisa de conta no [Cloudinary](https://cloudinary.com) (plano gratuito serve). Sem ele o app funciona, mas o envio de fotos responde "não configurado". |
+| **Mapa** | O mapa usa os tiles públicos do OpenStreetMap, cuja [política](https://operations.osmfoundation.org/policies/tiles/) **não permite uso comercial/intenso**. Para produção real, contrate um provedor de tiles (MapTiler, Stadia, Mapbox) e troque a URL em `src/components/maps/map-client.tsx`. |
+
+## 3. Preparar o servidor
+
+No VPS (SSH, ou o terminal do painel da Hostinger):
+
+```bash
+mkdir -p /opt/marketplace && cd /opt/marketplace
+
+# 1) segredos (gere na hora; não reaproveite os de teste)
+echo "POSTGRES_PASSWORD=$(openssl rand -hex 24)"
+echo "NEXTAUTH_SECRET=$(openssl rand -base64 48 | tr -d '\n')"
+echo "ADMIN_PASSWORD=$(openssl rand -base64 18 | tr -d '/+=\n')Aa1"
+
+# 2) crie o arquivo de ambiente a partir do modelo do repositório
+nano /opt/marketplace/.env.prod      # conteúdo: .env.production.example
+chmod 600 /opt/marketplace/.env.prod
+```
+
+Campos obrigatórios: `POSTGRES_PASSWORD`, `NEXTAUTH_URL` (com `https://`), `NEXTAUTH_SECRET`,
+`ADMIN_EMAIL`, `ADMIN_PASSWORD` (mín. 12 caracteres). O app **se recusa a subir** com segredo curto/de exemplo ou
+URL sem HTTPS, e o compose recusa subir sem senha de banco.
+
+## 4. Subir
+
+### Caminho A — construir no próprio VPS (mais simples, sem registro)
+
+```bash
+curl -fsSLo deploy-vps.sh https://raw.githubusercontent.com/kkborges/appalstinetbr/<BRANCH>/deploy/deploy-vps.sh
+bash deploy-vps.sh          # BRANCH=nome REPO_URL=... APP_DIR=... para personalizar
+```
+
+O script: baixa/atualiza o código → checa se a porta é sua → **faz backup do banco antes de atualizar** →
+constrói a imagem → sobe → espera ficar saudável. A primeira construção leva alguns minutos (imagem ~2,5 GB).
+Repositório privado? Use `REPO_URL=https://<TOKEN>@github.com/kkborges/appalstinetbr.git` (token só de leitura).
+
+### Caminho B — imagem pronta no GHCR
+
+1. No GitHub: *Actions → Build image → Run workflow* (ou crie uma tag `v1.0.0`). Publica
+   `ghcr.io/kkborges/appalstinetbr:latest`.
+2. Torne o pacote **público** (ou faça `docker login ghcr.io` no VPS).
+3. Suba só com o compose (sem `build`), que é o que a API/painel Docker da Hostinger aceita:
+   `docker compose -p marketplace -f docker-compose.prod.yml --env-file .env.prod up -d`
+
+## 5. HTTPS (proxy reverso)
+
+O app escuta só em `127.0.0.1:13100`. Aponte seu proxy para ele. **O proxy precisa acrescentar o IP real do
+cliente em `X-Forwarded-For`** — o limite de tentativas de login/cadastro usa a *última* entrada desse cabeçalho.
+
+nginx (já existente no host):
+
+```nginx
+server {
+    server_name marketplace.seudominio.com.br;
+    listen 80;
+    location / {
+        proxy_pass         http://127.0.0.1:13100;
+        proxy_set_header   Host              $host;
+        proxy_set_header   X-Forwarded-For   $proxy_add_x_forwarded_for;
+        proxy_set_header   X-Forwarded-Proto $scheme;
+        client_max_body_size 8m;
+    }
+}
+# depois:  certbot --nginx -d marketplace.seudominio.com.br
+```
+
+Caddy: `marketplace.seudominio.com.br { reverse_proxy 127.0.0.1:13100 }` (HTTPS automático).
+
+## 6. Verificação pós-deploy
+
+```bash
+curl -s https://marketplace.seudominio.com.br/api/health          # {"status":"ok"}
+curl -sI https://marketplace.seudominio.com.br | grep -i -E 'x-frame|x-content|permissions'
+docker compose -p marketplace ps                                   # app (healthy), db (healthy), backup (Up)
+```
+
+No navegador: entre com `ADMIN_EMAIL`/`ADMIN_PASSWORD` → **Configurações → Segurança → troque a senha** →
+remova `ADMIN_PASSWORD` do `.env.prod` e rode o script de novo (o admin já existe, nada é sobrescrito).
+Em **Configurações** ajuste nome do site, contato e raio de busca. Crie contas FISCAL em **Usuários**.
+
+## 7. Operação
+
+| Tarefa | Comando |
+|---|---|
+| Logs do app | `docker logs -f marketplace-app-1` |
+| Atualizar | `bash /opt/marketplace/deploy-vps.sh` (faz backup antes) |
+| Reiniciar | `docker compose -p marketplace restart app` |
+| Parar sem perder dados | `docker compose -p marketplace down` (**nunca** `-v`: apaga o banco) |
+| Backup manual | `docker exec marketplace-db-1 pg_dump -U marketplace -Fc marketplace > backup.dump` |
+| Backups automáticos | volume `marketplace_backups`, 1 por dia, 14 dias (ver abaixo) |
+| Redefinir senha do admin | `ADMIN_RESET_PASSWORD=true` + novo `ADMIN_PASSWORD` no `.env.prod`, rodar o script, **remover os dois** |
+
+**Backups:** ficam no mesmo servidor. Copie-os para fora (outro servidor/armazenamento):
+`docker cp marketplace-backup-1:/backups ./backups-$(date +%F)`. Restaurar (testado):
+
+```bash
+docker exec marketplace-backup-1 sh -c 'createdb -h db restore_check && pg_restore -h db -d restore_check --no-owner /backups/<arquivo>.dump'
+# para restaurar sobre o banco real: pare o app, recrie o banco e rode pg_restore -d marketplace --clean --if-exists
+```
+
+**Reverter uma atualização:** o script atualiza só "para frente" (`pull --ff-only`), então para voltar rode o
+compose direto a partir de um commit anterior:
+
+```bash
+cd /opt/marketplace/repo && git checkout <commit-anterior>
+docker compose -p marketplace -f docker-compose.prod.yml -f deploy/docker-compose.build.yml --env-file ../.env.prod up -d --build
+# se a migração tiver alterado dados, restaure o backup feito antes: /opt/marketplace/backups/pre-update-*.dump
+# para voltar ao normal depois: git checkout <branch> && bash /opt/marketplace/deploy-vps.sh
+```
+
+## 8. Segurança (checklist)
+
+- [x] Banco **não** publicado (só na rede interna); app só em `127.0.0.1`.
+- [x] Recusa de segredo fraco / URL sem HTTPS / banco sem senha.
+- [x] Sem contas de demonstração: o seed de desenvolvimento **recusa rodar** com `NODE_ENV=production`.
+- [x] Limite de tentativas: login (8/15 min por IP+email, 40/15 min por IP), cadastros (10/h por IP), pedidos, troca de senha.
+- [x] Cabeçalhos: `X-Frame-Options`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`; sem `X-Powered-By`.
+- [ ] **Firewall do VPS**: deixe abertas só 22 (idealmente restrita), 80 e 443 (painel Hostinger → VPS → Firewall).
+- [ ] **Chave SSH** em vez de senha de root; desative login por senha.
+- [ ] Copiar os backups para fora do servidor.
+- O limite de tentativas é **em memória**: vale para uma instância (o caso deste deploy). Com várias instâncias
+  seria preciso Redis.
+
+## 9. O que ainda não foi verificado
+
+Não existia como testar aqui, por isso **valide no seu servidor**:
+
+- O **deploy no VPS real** (o script foi validado em sintaxe e a imagem/compose foram exercitados num Docker
+  local equivalente, mas nada foi executado no servidor da Hostinger).
+- O **proxy HTTPS e o certificado** do seu domínio e o repasse de `X-Forwarded-For`.
+- O **workflow do GitHub Actions** e o push para o GHCR.
+- O **upload de imagens** com Cloudinary real e o **mapa** com seu provedor de tiles.
+- **Pagamento online** e **e-mail** não existem (pagamento é combinado na entrega; sem recuperação de senha por e-mail).
+
+## 10. Problemas que já encontramos (e como o projeto evita)
+
+| Sintoma | Causa | Solução aplicada |
+|---|---|---|
+| `Prisma failed to detect the libssl/openssl version` e migração em loop | imagem Alpine sem o pacote `openssl` | base `node:22-bookworm` (traz OpenSSL) |
+| `Installing TypeScript as it was not found while loading "next.config.ts"` e erro `preview-props.json` | config em `.ts` exige `typescript` (removido da imagem de produção) | `next.config.mjs` |
+| Banco com `CREATE EXTENSION postgis` falhando | imagem `postgres` comum não tem PostGIS | `postgis/postgis:16-3.4-alpine` |
+| Aplicar o schema em produção | `db push` não versiona | migrações em `prisma/migrations` (`prisma migrate deploy` no start) |
+
+Banco de desenvolvimento já existente (criado com `db push`)? Marque a migração inicial como aplicada em vez
+de reaplicar: `npx prisma migrate resolve --applied 20261218000000_init`.

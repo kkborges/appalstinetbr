@@ -8,7 +8,7 @@ import { Field } from "@/components/ui/modal";
 import { useToast } from "@/components/ui/use-toast";
 import { api } from "@/lib/api-client";
 import type { Settings } from "@/lib/settings-defaults";
-import { Save, Globe, SlidersHorizontal, Mail, Database, Loader2 } from "lucide-react";
+import { Save, Globe, SlidersHorizontal, Mail, Database, Lock, Loader2 } from "lucide-react";
 
 function Toggle({ label, description, checked, onChange }: { label: string; description: string; checked: boolean; onChange: (v: boolean) => void }) {
   return (
@@ -43,6 +43,7 @@ export default function SettingsPage() {
   const [updatedAt, setUpdatedAt] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState<string | null>(null);
+  const [pwd, setPwd] = useState({ currentPassword: "", newPassword: "", confirm: "" });
 
   const load = useCallback(async () => {
     try {
@@ -68,6 +69,24 @@ export default function SettingsPage() {
       await load();
     } catch (err) {
       toast({ title: "Não foi possível salvar", description: (err as Error).message, variant: "destructive" });
+    } finally {
+      setSaving(null);
+    }
+  };
+
+  const changePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (pwd.newPassword !== pwd.confirm) {
+      toast({ title: "As senhas não conferem", description: "Digite a mesma nova senha nos dois campos.", variant: "destructive" });
+      return;
+    }
+    setSaving("password");
+    try {
+      await api("/api/account/password", { method: "POST", body: { currentPassword: pwd.currentPassword, newPassword: pwd.newPassword } });
+      toast({ title: "Senha alterada com sucesso" });
+      setPwd({ currentPassword: "", newPassword: "", confirm: "" });
+    } catch (err) {
+      toast({ title: "Não foi possível alterar", description: (err as Error).message, variant: "destructive" });
     } finally {
       setSaving(null);
     }
@@ -150,6 +169,33 @@ export default function SettingsPage() {
               <Input type="number" min={1} max={50} step={1} className="max-w-[160px]" value={form.defaultSearchRadiusKm} onChange={(e: React.ChangeEvent<HTMLInputElement>) => set("defaultSearchRadiusKm", Number(e.target.value))} />
             </Field>
             <SaveBtn section="ops" keys={["allowRegistration", "ordersEnabled", "defaultSearchRadiusKm"]} label="Operação salva" />
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <div className="flex items-center gap-2">
+              <Lock className="h-5 w-5 text-blue-600" />
+              <CardTitle>Segurança da sua conta</CardTitle>
+            </div>
+            <CardDescription>Troque a senha inicial definida na instalação por uma só sua</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <form onSubmit={changePassword} className="max-w-md space-y-4">
+              <Field label="Senha atual">
+                <Input required type="password" autoComplete="current-password" value={pwd.currentPassword} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setPwd({ ...pwd, currentPassword: e.target.value })} />
+              </Field>
+              <Field label="Nova senha" hint="Mínimo de 6 caracteres">
+                <Input required type="password" minLength={6} autoComplete="new-password" value={pwd.newPassword} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setPwd({ ...pwd, newPassword: e.target.value })} />
+              </Field>
+              <Field label="Confirmar nova senha">
+                <Input required type="password" minLength={6} autoComplete="new-password" value={pwd.confirm} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setPwd({ ...pwd, confirm: e.target.value })} />
+              </Field>
+              <Button type="submit" disabled={saving !== null}>
+                {saving === "password" ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+                Alterar senha
+              </Button>
+            </form>
           </CardContent>
         </Card>
 

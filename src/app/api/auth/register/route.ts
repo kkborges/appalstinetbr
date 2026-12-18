@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { z } from "zod";
 import { validateCPF } from "@/lib/utils";
 import { getSettings } from "@/lib/settings";
+import { clientIp, rateLimit, tooManyRequests } from "@/lib/rate-limit";
 
 const registerSchema = z.object({
   name: z.string().min(3, "Nome deve ter no mínimo 3 caracteres"),
@@ -16,6 +17,8 @@ const registerSchema = z.object({
 
 export async function POST(request: Request) {
   try {
+    const rl = rateLimit(`register:${clientIp(request.headers)}`, 10, 60 * 60_000);
+    if (!rl.ok) return tooManyRequests(rl.retryAfter, "Muitos cadastros deste endereço. Tente novamente mais tarde.");
     if (!(await getSettings()).allowRegistration) {
       return NextResponse.json({ error: "Novos cadastros estão temporariamente desativados." }, { status: 403 });
     }

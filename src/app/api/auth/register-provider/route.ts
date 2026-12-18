@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { onlyDigits, validateDocument } from "@/lib/document";
 import { isUniqueViolation } from "@/lib/api-auth";
 import { getSettings } from "@/lib/settings";
+import { clientIp, rateLimit, tooManyRequests } from "@/lib/rate-limit";
 
 const schema = z.object({
   // acesso
@@ -33,6 +34,8 @@ const schema = z.object({
 
 // Cadastro público de fornecedor: cria a conta (PROVIDER) e o negócio, ainda NÃO verificado
 export async function POST(request: Request) {
+  const rl = rateLimit(`register:${clientIp(request.headers)}`, 10, 60 * 60_000);
+  if (!rl.ok) return tooManyRequests(rl.retryAfter, "Muitos cadastros deste endereço. Tente novamente mais tarde.");
   if (!(await getSettings()).allowRegistration) {
     return NextResponse.json({ error: "Novos cadastros estão temporariamente desativados." }, { status: 403 });
   }
