@@ -8,6 +8,7 @@ export interface StripeConfig {
   secretKey: string;
   webhookSecret: string;
   mode: "sandbox" | "production";
+  feePercent: number;
 }
 
 /** Config do Stripe quando o admin escolheu Stripe e salvou a chave secreta; senão null (pagamento online desligado). */
@@ -18,6 +19,7 @@ export async function getStripeConfig(): Promise<StripeConfig | null> {
     secretKey: d.secrets.accessToken,
     webhookSecret: d.secrets.webhookSecret || "",
     mode: d.config.mode === "production" ? "production" : "sandbox",
+    feePercent: Math.min(50, Math.max(0, Number(d.config.feePercent) || 0)),
   };
 }
 
@@ -83,4 +85,9 @@ export function verifyStripeSignature(rawBody: string, header: string | null, se
       return false;
     }
   });
+}
+
+/** Comissão em centavos (arredondada), nunca maior que o total. */
+export function feeCents(totalCents: number, percent: number): number {
+  return Math.min(totalCents, Math.max(0, Math.round((totalCents * percent) / 100)));
 }

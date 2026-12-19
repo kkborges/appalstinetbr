@@ -52,6 +52,7 @@ interface ProviderData {
   businessHours: Hours | null;
   acceptedPayments?: PaymentKey[];
   onlinePaymentsAvailable?: boolean;
+  stripeOnboarded?: boolean;
   pixKey?: string | null;
 }
 
@@ -100,6 +101,32 @@ export default function SettingsPage() {
   useEffect(() => {
     load();
   }, [load]);
+
+  // Situação da conta Stripe (Connect)
+  const [stripe, setStripe] = useState<{ available: boolean; status: "none" | "pending" | "active"; feePercent: number; mode: string | null; warning?: string } | null>(null);
+  const [stripeBusy, setStripeBusy] = useState(false);
+  const loadStripe = useCallback(async () => {
+    try {
+      setStripe(await api("/api/provider/stripe"));
+    } catch {
+      setStripe(null);
+    }
+  }, []);
+  useEffect(() => {
+    loadStripe().then(() => load());
+  }, [loadStripe, load]);
+  const stripeGo = async (action: "connect" | "dashboard") => {
+    setStripeBusy(true);
+    try {
+      const { url } = await api<{ url: string }>("/api/provider/stripe", { method: "POST", body: { action } });
+      if (action === "dashboard") window.open(url, "_blank", "noopener");
+      else window.location.href = url;
+    } catch (err) {
+      toast({ title: "Não foi possível abrir o Stripe", description: (err as Error).message, variant: "destructive" });
+    } finally {
+      setStripeBusy(false);
+    }
+  };
 
   const set = (key: keyof ProviderData, value: string) => setData((d) => (d ? { ...d, [key]: value } : d));
   const blank = (v: string | null | undefined) => (v && v.trim() ? v.trim() : null);
@@ -354,6 +381,47 @@ export default function SettingsPage() {
           </CardContent>
         </Card>
 
+        {stripe?.available && (
+          <Card>
+            <CardHeader>
+              <div className="flex items-center gap-2">
+                <CreditCard className="h-5 w-5 text-blue-600" />
+                <CardTitle>Receber pagamentos online</CardTitle>
+                {stripe.status === "active" && <span className="rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-800">Conta ativa</span>}
+                {stripe.status === "pending" && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">Cadastro incompleto</span>}
+              </div>
+              <CardDescription>
+                O cliente paga no app e o valor vai direto para a sua conta no Stripe (cartão e PIX, conforme a sua conta). A plataforma retém{" "}
+                <strong>{stripe.feePercent}%</strong> de cada pagamento online.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              {stripe.warning && <p className="text-sm text-amber-700">{stripe.warning}</p>}
+              {stripe.status === "none" && <p className="text-sm text-gray-600">Você será levado ao Stripe para informar os dados do negócio e da conta bancária. Leva alguns minutos.</p>}
+              {stripe.status === "pending" && <p className="text-sm text-gray-600">Falta concluir o cadastro no Stripe para começar a receber.</p>}
+              {stripe.status === "active" && <p className="text-sm text-gray-600">Tudo certo. Ative “Pagamento online” em Formas de pagamento, logo abaixo.</p>}
+              {isOwner ? (
+                <div className="flex flex-wrap gap-2">
+                  {stripe.status !== "active" && (
+                    <Button disabled={stripeBusy} onClick={() => stripeGo("connect")}>
+                      {stripeBusy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                      {stripe.status === "none" ? "Conectar conta Stripe" : "Continuar cadastro no Stripe"}
+                    </Button>
+                  )}
+                  {stripe.status === "active" && (
+                    <Button variant="outline" disabled={stripeBusy} onClick={() => stripeGo("dashboard")}>
+                      Abrir meu painel do Stripe
+                    </Button>
+                  )}
+                  <Button variant="ghost" onClick={() => loadStripe().then(load)}>Atualizar situação</Button>
+                </div>
+              ) : (
+                <p className="text-sm text-gray-500">Somente o proprietário pode conectar a conta.</p>
+              )}
+            </CardContent>
+          </Card>
+        )}
+
         <Card>
           <CardHeader>
             <div className="flex items-center gap-2">
@@ -364,7 +432,7 @@ export default function SettingsPage() {
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="grid gap-2 sm:grid-cols-2">
-              {(Object.entries(PAYMENT_METHOD_NAME) as [PaymentKey, string][]).filter(([k]) => k !== "ONLINE" || data.onlinePaymentsAvailable || accepted.includes("ONLINE")).map(([k, label]) => (
+              {(Object.entries(PAYMENT_METHOD_NAME) as [PaymentKey, string][]).filter(([k]) => k !== "ONLINE" || (data.onlinePaymentsAvailable && data.stripeOnboarded) || accepted.includes("ONLINE")).map(([k, label]) => (
                 <label key={k} className="flex items-center gap-2 rounded-md border p-3 text-sm">
                   <input
                     type="checkbox"

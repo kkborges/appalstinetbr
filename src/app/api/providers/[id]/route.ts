@@ -29,6 +29,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
       facebook: true,
       businessHours: true,
       acceptedPayments: true,
+      stripeOnboarded: true,
       isVerified: true,
       categories: { select: { category: { select: { id: true, name: true, icon: true } } } },
       products: {
@@ -60,7 +61,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   return NextResponse.json({
     provider: {
       ...provider,
-      acceptedPayments: onlineOn ? provider.acceptedPayments : provider.acceptedPayments.filter((m) => m !== "ONLINE"),
+      acceptedPayments: onlineOn && provider.stripeOnboarded ? provider.acceptedPayments : provider.acceptedPayments.filter((m) => m !== "ONLINE"),
       products: provider.products.map((p) => ({ ...p, price: Number(p.price) })),
       avgRating: agg._avg.rating ? Math.round(agg._avg.rating * 10) / 10 : 0,
       reviewsCount: agg._count.rating,

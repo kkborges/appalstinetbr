@@ -90,7 +90,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       try {
         const cs = await stripeCall<{ payment_intent?: string | null }>(cfg, "GET", `/v1/checkout/sessions/${encodeURIComponent(order.paymentId)}`);
         if (!cs.payment_intent) throw new StripeError("Pagamento sem referência para estorno.");
-        await stripeCall(cfg, "POST", "/v1/refunds", { payment_intent: cs.payment_intent }, `refund-${order.id}`);
+        await stripeCall(cfg, "POST", "/v1/refunds", { payment_intent: cs.payment_intent, reverse_transfer: "true", refund_application_fee: "true" }, `refund-${order.id}`);
         refunded = true;
       } catch (e) {
         return NextResponse.json({ error: `Não foi possível estornar o pagamento (${(e as Error).message}). O pedido não foi cancelado.` }, { status: 502 });

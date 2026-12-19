@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { z } from "zod";
 import { requireProvider } from "@/lib/api-auth";
 import { phoneSchema, cepSchema, ufSchema, emptyToUndefined } from "@/lib/br";
-import { onlinePaymentsEnabled } from "@/lib/stripe";
+import { getStripeConfig, onlinePaymentsEnabled } from "@/lib/stripe";
 
 export async function GET() {
   try {
@@ -38,6 +38,7 @@ export async function GET() {
       provider: {
         ...provider,
         onlinePaymentsAvailable: await onlinePaymentsEnabled(),
+        feePercent: (await getStripeConfig())?.feePercent ?? 0,
         avgRating: Math.round(avgRating * 10) / 10,
       },
       memberRole: ctx.memberRole,
@@ -91,8 +92,10 @@ export async function PATCH(request: Request) {
   if (!parsed.success) {
     return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "Dados inválidos" }, { status: 400 });
   }
-  if (parsed.data.acceptedPayments?.includes("ONLINE") && !(await onlinePaymentsEnabled())) {
-    return NextResponse.json({ error: "O pagamento online ainda não foi habilitado pelo administrador da plataforma." }, { status: 400 });
+  if (parsed.data.acceptedPayments?.includes("ONLINE")) {
+    if (!(await onlinePaymentsEnabled())) return NextResponse.json({ error: "O pagamento online ainda não foi habilitado pelo administrador da plataforma." }, { status: 400 });
+    const me = await prisma.provider.findUnique({ where: { id: ctx.provider.id }, select: { stripeOnboarded: true } });
+    if (!me?.stripeOnboarded) return NextResponse.json({ error: "Conecte e conclua o cadastro da sua conta Stripe antes de ativar o pagamento online." }, { status: 400 });
   }
   if (parsed.data.acceptedPayments?.includes("PIX") === false) parsed.data.pixKey = null;
   const provider = await prisma.provider.update({

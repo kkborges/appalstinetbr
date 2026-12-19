@@ -53,6 +53,7 @@ export const SERVICES: ServiceDef[] = [
           { value: "production", label: "Produção" },
         ],
       },
+      { name: "feePercent", label: "Comissão da plataforma (%)", type: "number", placeholder: "0", hint: "Percentual retido de cada pagamento online (0 a 50). Os fornecedores veem este valor." },
       { name: "publicKey", label: "Chave publicável (pk_…)", type: "text", placeholder: "pk_test_… ou pk_live_…" },
       { name: "accessToken", label: "Chave secreta (sk_… ou rk_…)", type: "password", secret: true, hint: "Stripe › Desenvolvedores › Chaves de API" },
       { name: "webhookSecret", label: "Segredo de assinatura do webhook (whsec_…)", type: "password", secret: true, hint: "Obrigatório para confirmar pagamentos automaticamente" },
@@ -87,6 +88,7 @@ export const CONFIG_SCHEMAS = {
     provider: z.enum(["none", "stripe"]).default("none"),
     mode: z.enum(["sandbox", "production"]).default("sandbox"),
     publicKey: optStr(300),
+    feePercent: z.preprocess((v) => (v === "" || v == null ? 0 : Number(v)), z.number().min(0, "Comissão não pode ser negativa").max(50, "Comissão máxima: 50%")),
   }),
   storage: z.object({
     cloudName: optStr(100).refine((v) => v === "" || /^[a-zA-Z0-9_-]+$/.test(v), "Cloud name inválido"),

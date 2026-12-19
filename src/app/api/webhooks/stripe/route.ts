@@ -29,7 +29,7 @@ export async function POST(request: Request) {
           if (r === "cancelled" && typeof obj.payment_intent === "string") {
             // Cliente pagou um pedido que já tinha sido cancelado: devolve o dinheiro
             try {
-              await stripeCall(cfg, "POST", "/v1/refunds", { payment_intent: obj.payment_intent }, `refund-late-${orderId}`);
+              await stripeCall(cfg, "POST", "/v1/refunds", { payment_intent: obj.payment_intent, reverse_transfer: "true", refund_application_fee: "true" }, `refund-late-${orderId}`);
               await prisma.order.updateMany({ where: { id: orderId, paymentId: obj.id }, data: { paymentStatus: "REFUNDED" } });
             } catch (e) {
               console.error("late refund failed for order", orderId, (e as Error).message);

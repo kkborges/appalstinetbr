@@ -132,7 +132,8 @@ function ServiceCard({ def, state, onSaved }: { def: ServiceDef; state: ServerSt
               </li>
               <li>Eventos: <code>checkout.session.completed</code>, <code>checkout.session.async_payment_succeeded</code>, <code>checkout.session.async_payment_failed</code> e <code>checkout.session.expired</code>.</li>
               <li>Copie o <strong>segredo de assinatura</strong> (whsec_…) do endpoint e cole acima. Salve e clique em “Testar”.</li>
-              <li>Cada fornecedor ativa “Pagamento online” em Configurações › Formas de pagamento. Os pagamentos caem na <strong>sua</strong> conta Stripe; o repasse aos fornecedores é feito por você.</li>
+              <li>Ative o <strong>Stripe Connect</strong> na sua conta (Conectar › Começar). Cada fornecedor conecta a própria conta em Configurações › Receber pagamentos online, e só depois pode ativar “Pagamento online”.</li>
+              <li>Pagamento vai <strong>direto para a conta do fornecedor</strong>; a plataforma retém a comissão definida acima. Estornos devolvem o valor ao cliente e a comissão.</li>
             </ol>
           </div>
         )}

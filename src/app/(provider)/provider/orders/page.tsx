@@ -13,6 +13,7 @@ interface Order {
   orderNumber: string;
   status: OrderStatus;
   totalAmount: string;
+  platformFee?: string | null;
   paymentMethod: keyof typeof PAYMENT_METHOD_LABEL;
   paymentStatus: "PENDING" | "COMPLETED" | string;
   createdAt: string;
@@ -168,6 +169,11 @@ export default function ProviderOrdersPage() {
                     </span>
                     <span className="text-lg font-bold">{brl(o.totalAmount)}</span>
                   </div>
+                  {o.paymentMethod === "ONLINE" && o.platformFee != null && Number(o.platformFee) > 0 && (
+                    <p className="mb-3 text-xs text-gray-500">
+                      Comissão da plataforma: {brl(o.platformFee)} · Você recebe {brl(Number(o.totalAmount) - Number(o.platformFee))} (antes das taxas do Stripe)
+                    </p>
+                  )}
 
                   {canWrite && (
                     <div className="flex flex-wrap gap-2">

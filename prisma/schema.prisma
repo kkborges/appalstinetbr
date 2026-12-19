@@ -206,6 +206,10 @@ model Provider {
   acceptedPayments PaymentMethod[] @default([CASH_ON_DELIVERY, PIX, DEBIT_CARD, CREDIT_CARD])
   pixKey           String?
 
+  // Stripe Connect (conta Express do fornecedor): recebe os pagamentos online direto, menos a comissão da plataforma
+  stripeAccountId  String?  @unique
+  stripeOnboarded  Boolean  @default(false) // cobranças habilitadas na conta Stripe
+
   // Verification
   isVerified       Boolean   @default(false)
   verificationDate DateTime?
@@ -368,6 +372,7 @@ model Order {
   paymentMethod   PaymentMethod
   paymentStatus   PaymentStatus @default(PENDING)
   paymentId       String?       // Gateway payment ID
+  platformFee     Decimal?      @db.Decimal(10, 2) // comissão da plataforma (pagamento online)
 
   // Delivery
   deliveryAddress Json

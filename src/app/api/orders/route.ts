@@ -58,10 +58,10 @@ export async function POST(request: Request) {
     const order = await prisma.$transaction(async (tx) => {
       const provider = await tx.provider.findUnique({
         where: { id: data.providerId },
-        select: { id: true, acceptedPayments: true, user: { select: { isActive: true } } },
+        select: { id: true, acceptedPayments: true, stripeOnboarded: true, user: { select: { isActive: true } } },
       });
       if (!provider || !provider.user.isActive) throw new OrderError("Fornecedor indisponível", 404);
-      if (data.paymentMethod === "ONLINE" && !onlineOn) throw new OrderError("O pagamento online não está disponível no momento", 400);
+      if (data.paymentMethod === "ONLINE" && (!onlineOn || !provider.stripeOnboarded)) throw new OrderError("O pagamento online não está disponível para este fornecedor", 400);
       if (!provider.acceptedPayments.includes(data.paymentMethod)) {
         throw new OrderError("Este fornecedor não aceita a forma de pagamento escolhida", 400);
       }
