@@ -151,7 +151,15 @@ export default function SettingsPage() {
                 <Input value={form.supportPhone} maxLength={30} onChange={(e: React.ChangeEvent<HTMLInputElement>) => set("supportPhone", e.target.value)} placeholder="(11) 3000-0000" />
               </Field>
             </div>
-            <SaveBtn section="identity" keys={["siteName", "supportEmail", "supportPhone"]} label="Identidade salva" />
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <Field label="Cidade do lançamento" hint="Aparece na página de apresentação para fornecedores">
+                <Input value={form.launchCity} maxLength={60} onChange={(e: React.ChangeEvent<HTMLInputElement>) => set("launchCity", e.target.value)} />
+              </Field>
+              <Field label="Bairro do lançamento" hint="Deixe vazio para falar da cidade toda">
+                <Input value={form.launchNeighborhood} maxLength={60} onChange={(e: React.ChangeEvent<HTMLInputElement>) => set("launchNeighborhood", e.target.value)} />
+              </Field>
+            </div>
+            <SaveBtn section="identity" keys={["siteName", "supportEmail", "supportPhone", "launchCity", "launchNeighborhood"]} label="Identidade salva" />
           </CardContent>
         </Card>
 

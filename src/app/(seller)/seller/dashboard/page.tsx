@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 import QRCode from "qrcode";
-import { Copy, Download, Loader2, Share2, UserPlus } from "lucide-react";
+import Link from "next/link";
+import { Copy, Download, Loader2, Printer, Share2, UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/components/ui/use-toast";
@@ -73,6 +74,7 @@ export default function SellerDashboard() {
             <div className="flex flex-wrap gap-2">
               <Button onClick={copy}><Copy className="mr-2 h-4 w-4" />Copiar link</Button>
               <Button variant="outline" onClick={share}><Share2 className="mr-2 h-4 w-4" />Compartilhar</Button>
+              <Link href="/seller/panfleto"><Button variant="outline"><Printer className="mr-2 h-4 w-4" />Panfleto para imprimir</Button></Link>
               <a href={d.link} target="_blank" rel="noopener noreferrer"><Button variant="outline"><UserPlus className="mr-2 h-4 w-4" />Cadastrar com o dono agora</Button></a>
             </div>
             <p className="text-xs text-gray-600">“Cadastrar com o dono agora”: abra no seu celular, entregue ao dono do negócio e ajude a preencher. O cadastro fica ligado a você.</p>

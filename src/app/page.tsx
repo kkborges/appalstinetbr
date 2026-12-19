@@ -162,7 +162,7 @@ export default function HomePage() {
 
         <p className="mt-8 text-center text-gray-700">
           Tem um negócio e quer vender para quem está perto?{" "}
-          <Link href="/auth/register-provider" className="font-semibold text-purple-700 underline hover:text-purple-900">
+          <Link href="/para-fornecedores" className="font-semibold text-purple-700 underline hover:text-purple-900">
             Cadastre-se como fornecedor
           </Link>
         </p>

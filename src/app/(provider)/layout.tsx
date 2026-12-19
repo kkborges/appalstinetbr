@@ -14,7 +14,8 @@ import {
   Settings,
   LogOut,
   Store,
-  Gem
+  Gem,
+  QrCode
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { appSignOut } from "@/components/pwa/pwa-provider";
@@ -25,6 +26,7 @@ const menuItems = [
   { href: "/provider/orders", label: "Pedidos", icon: ShoppingBag },
   { href: "/provider/users", label: "Usuários", icon: Users },
   { href: "/provider/campaigns", label: "Campanhas", icon: Megaphone },
+  { href: "/provider/divulgar", label: "Divulgar", icon: QrCode },
   { href: "/provider/plan", label: "Meu plano", icon: Gem },
   { href: "/provider/settings", label: "Configurações", icon: Settings },
 ];
@@ -47,7 +49,7 @@ function PlanBanner() {
       : null;
   if (!msg) return null;
   return (
-    <div role="status" className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-200 bg-amber-50 px-6 py-2 text-sm text-amber-900">
+    <div role="status" className="flex flex-wrap items-center justify-between gap-2 print:hidden border-b border-amber-200 bg-amber-50 px-6 py-2 text-sm text-amber-900">
       <span>{msg}</span>
       <Link href="/provider/plan" className="font-medium underline">Ver planos</Link>
     </div>
@@ -61,7 +63,7 @@ export default function ProviderLayout({ children }: { children: ReactNode }) {
   return (
     <div className="flex h-screen bg-gray-100">
       {/* Sidebar */}
-      <aside className="w-64 bg-white shadow-lg flex flex-col">
+      <aside className="w-64 bg-white shadow-lg flex flex-col print:hidden">
         {/* Logo */}
         <div className="p-6 border-b">
           <Link href="/provider/dashboard" className="flex items-center gap-2">

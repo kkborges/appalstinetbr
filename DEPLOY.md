@@ -227,3 +227,11 @@ SMTP (e-mail), gateway de pagamento e Cloudinary são cadastrados pela tela **Ad
 - **Comissões** (padrões em Admin › Configurações › "Vendedores parceiros"; cada vendedor pode ter condições próprias): bônus único quando o fornecedor ativa (padrão: 3 produtos) e percentual das mensalidades pagas nos primeiros N meses. Nascem **em análise**; o admin aprova, paga por fora (PIX) e marca como paga. Planilha CSV em Admin › Vendedores › Comissões.
 - **Mensalidades pelo Stripe** geram comissão via evento `invoice.paid` (adicione ao webhook). Vendas diretas (fora do Stripe) geram comissão pelo botão "Gerar comissão" no detalhe do fornecedor.
 - O vendedor só vê os próprios fornecedores (nome, bairro, telefone, plano, produtos), nunca e-mail ou CPF/CNPJ.
+
+## Captação e divulgação (SEO, página de apresentação, QR e panfletos)
+
+- **Página para fornecedores:** `/para-fornecedores` (usa cidade/bairro do lançamento, dias de teste e planos reais). O link/QR do vendedor (`/r/CODIGO`) leva a ela, já com o código.
+- **Diretório público:** `/negocios`, `/negocios/<cidade>`, `/negocios/<cidade>/<categoria>`, `/negocios/<cidade>/bairro/<bairro>` (renderizado no servidor, com título, descrição e canonical). Cada página de fornecedor tem dados estruturados (schema.org) e Open Graph.
+- **Google:** `/sitemap.xml` e `/robots.txt` são gerados sozinhos. Depois do deploy, cadastre o domínio no Google Search Console (propriedade de prefixo de URL) e envie o sitemap.
+- **Impressos:** fornecedor: Divulgar › cartaz com QR (A4); vendedor: Panfleto para imprimir (A5, com o QR do vendedor). Use "Salvar em PDF" para levar à gráfica.
+- As configurações públicas (`/api/settings/public`) não incluem condições comerciais (comissões, plano do teste).

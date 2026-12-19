@@ -12,7 +12,7 @@ export default function SellerLayout({ children }: { children: ReactNode }) {
   const { data: session } = useSession();
   return (
     <div className="min-h-screen bg-gray-50">
-      <header className="border-b bg-white">
+      <header className="border-b bg-white print:hidden">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3">
           <Link href="/seller/dashboard" className="flex items-center gap-2 font-bold text-gray-900">
             <Handshake className="h-6 w-6 text-orange-600" />
