@@ -7,7 +7,7 @@ const noStore = { "Cache-Control": "no-store" };
 
 // Lista os avisos do usuário logado (mais recentes primeiro) e a contagem de não lidos
 export async function GET() {
-  const guard = await requireRole("CLIENT", "PROVIDER", "ADMIN", "FISCAL");
+  const guard = await requireRole("CLIENT", "PROVIDER", "ADMIN", "FISCAL", "SELLER");
   if (guard.error) return guard.error;
   const userId = guard.session.user.id;
   const [items, unread] = await Promise.all([
@@ -34,7 +34,7 @@ const patchSchema = z.object({ ids: z.array(z.string()).max(100).optional(), all
 
 // Marca como lidos: { all: true } ou { ids: [...] } — só os do próprio usuário
 export async function PATCH(request: Request) {
-  const guard = await requireRole("CLIENT", "PROVIDER", "ADMIN", "FISCAL");
+  const guard = await requireRole("CLIENT", "PROVIDER", "ADMIN", "FISCAL", "SELLER");
   if (guard.error) return guard.error;
   const parsed = patchSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success || (!parsed.data.all && !parsed.data.ids?.length)) {

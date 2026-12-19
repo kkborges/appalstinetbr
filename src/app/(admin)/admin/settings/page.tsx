@@ -177,6 +177,35 @@ export default function SettingsPage() {
           <CardHeader>
             <div className="flex items-center gap-2">
               <SlidersHorizontal className="h-5 w-5 text-blue-600" />
+              <CardTitle>Vendedores parceiros — comissão padrão</CardTitle>
+            </div>
+            <CardDescription>
+              Valem para todos os vendedores, a não ser que um vendedor tenha condições próprias (em <Link href="/admin/sellers" className="text-blue-600 underline">Vendedores</Link>). A comissão é gerada para conferência; o pagamento ao vendedor é feito por você.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <div className="grid gap-4 md:grid-cols-2">
+              <Field label="Bônus por fornecedor ativado (R$)" hint="Pago uma vez, quando o fornecedor indicado cadastra o mínimo de produtos. 0 desliga.">
+                <Input type="number" min={0} step="0.01" className="max-w-[180px]" value={form.sellerActivationBounty} onChange={(e: React.ChangeEvent<HTMLInputElement>) => set("sellerActivationBounty", Number(e.target.value))} />
+              </Field>
+              <Field label="Produtos para considerar “ativado”">
+                <Input type="number" min={1} max={50} step={1} className="max-w-[180px]" value={form.sellerActivationProducts} onChange={(e: React.ChangeEvent<HTMLInputElement>) => set("sellerActivationProducts", Number(e.target.value))} />
+              </Field>
+              <Field label="Comissão sobre mensalidades (%)" hint="Sobre cada mensalidade paga pelo fornecedor indicado. 0 desliga.">
+                <Input type="number" min={0} max={50} step="0.5" className="max-w-[180px]" value={form.sellerCommissionPercent} onChange={(e: React.ChangeEvent<HTMLInputElement>) => set("sellerCommissionPercent", Number(e.target.value))} />
+              </Field>
+              <Field label="Por quantos meses" hint="Contados a partir da primeira mensalidade paga.">
+                <Input type="number" min={0} max={36} step={1} className="max-w-[180px]" value={form.sellerCommissionMonths} onChange={(e: React.ChangeEvent<HTMLInputElement>) => set("sellerCommissionMonths", Number(e.target.value))} />
+              </Field>
+            </div>
+            <SaveBtn section="sellers" keys={["sellerActivationBounty", "sellerActivationProducts", "sellerCommissionPercent", "sellerCommissionMonths"]} label="Comissão salva" />
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <div className="flex items-center gap-2">
+              <SlidersHorizontal className="h-5 w-5 text-blue-600" />
               <CardTitle>Período de teste dos fornecedores</CardTitle>
             </div>
             <CardDescription>

@@ -219,3 +219,11 @@ SMTP (e-mail), gateway de pagamento e Cloudinary são cadastrados pela tela **Ad
 - **Limites** (Admin › Planos): produtos, fotos por produto, destaques, campanhas por mês e **receber pedidos pelo app** são aplicados de verdade. Fornecedor sem "pedidos pelo app" aparece no mapa com telefone/WhatsApp, mas o cliente não consegue pedir.
 - **Rotina:** o servidor encerra testes vencidos e avisa 7 e 1 dia antes (a cada 6 horas, dentro do próprio app; com várias instâncias, cada uma roda e a operação é idempotente).
 - **Cobrança da assinatura (Stripe):** o fornecedor assina em Meu plano; o dinheiro vai para a **conta Stripe da plataforma**. Usa o mesmo webhook dos pedidos; adicione os eventos `customer.subscription.updated`, `customer.subscription.deleted` e `invoice.payment_failed`. Para trocar de plano, o fornecedor cancela em "Gerenciar assinatura" e assina o novo. Sem Stripe, o admin atribui planos manualmente em Admin › Fornecedores › Detalhes.
+
+## Vendedores parceiros e comissões
+
+- **Cadastro:** Admin › Vendedores › Novo vendedor (e-mail e senha inicial). Cada vendedor ganha um código (ex.: `MARIAS-K7Q2`), um link `https://SEU-DOMINIO/r/CODIGO` e um QR code no painel dele (`/seller/dashboard`).
+- **Atribuição:** quem se cadastra como fornecedor pelo link/QR (cookie de 30 dias) fica ligado ao vendedor. O admin pode trocar o vendedor de um fornecedor em Admin › Fornecedores › Detalhes.
+- **Comissões** (padrões em Admin › Configurações › "Vendedores parceiros"; cada vendedor pode ter condições próprias): bônus único quando o fornecedor ativa (padrão: 3 produtos) e percentual das mensalidades pagas nos primeiros N meses. Nascem **em análise**; o admin aprova, paga por fora (PIX) e marca como paga. Planilha CSV em Admin › Vendedores › Comissões.
+- **Mensalidades pelo Stripe** geram comissão via evento `invoice.paid` (adicione ao webhook). Vendas diretas (fora do Stripe) geram comissão pelo botão "Gerar comissão" no detalhe do fornecedor.
+- O vendedor só vê os próprios fornecedores (nome, bairro, telefone, plano, produtos), nunca e-mail ou CPF/CNPJ.

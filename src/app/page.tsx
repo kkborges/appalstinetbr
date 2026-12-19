@@ -25,6 +25,9 @@ export default function HomePage() {
         case "FISCAL":
           router.push("/admin/fiscal");
           break;
+        case "SELLER":
+          router.push("/seller/dashboard");
+          break;
         case "CLIENT":
           router.push("/marketplace");
           break;

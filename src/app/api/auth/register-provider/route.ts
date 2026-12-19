@@ -8,6 +8,7 @@ import { getSettings } from "@/lib/settings";
 import { clientIp, rateLimit, tooManyRequests } from "@/lib/rate-limit";
 import { phoneSchema, cepSchema, ufSchema, emptyToUndefined } from "@/lib/br";
 import { startInitialSubscription } from "@/lib/plans";
+import { findSellerByCode } from "@/lib/commissions";
 
 const schema = z.object({
   // acesso
@@ -32,6 +33,7 @@ const schema = z.object({
   zipCode: cepSchema,
   latitude: z.number().min(-90).max(90),
   longitude: z.number().min(-180).max(180),
+  ref: z.string().trim().max(20).optional(), // código do vendedor parceiro (link/QR)
   categoryIds: z.array(z.string().min(1)).min(1, "Escolha ao menos uma categoria").max(5, "Escolha no máximo 5 categorias"),
 });
 
@@ -46,7 +48,8 @@ export async function POST(request: Request) {
   if (!parsed.success) {
     return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "Dados inválidos" }, { status: 400 });
   }
-  const { name, email, password, categoryIds, document, ...business } = parsed.data;
+  const { name, email, password, categoryIds, document, ref, ...business } = parsed.data;
+  const seller = await findSellerByCode(ref);
   const doc = onlyDigits(document);
 
   if (await prisma.user.findUnique({ where: { email }, select: { id: true } })) {
@@ -71,6 +74,7 @@ export async function POST(request: Request) {
           state: business.state.toUpperCase(),
           document: doc,
           userId: user.id,
+          sellerId: seller?.userId ?? null,
           categories: { create: [...new Set(categoryIds)].map((categoryId) => ({ categoryId })) },
         },
         select: { id: true, tradeName: true, legalName: true, isVerified: true },

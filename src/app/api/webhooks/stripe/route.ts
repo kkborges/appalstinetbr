@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { markOrderPaid } from "@/lib/payments";
+import { recordSubscriptionPayment } from "@/lib/commissions";
 import { downgradeToFree } from "@/lib/plans";
 import { notify, providerUserIds } from "@/lib/notify";
 import { getStripeConfig, stripeCall, verifyStripeSignature } from "@/lib/stripe";
@@ -25,6 +26,10 @@ export async function POST(request: Request) {
   // ---- Assinaturas dos fornecedores (planos) ----
   if (event.type === "checkout.session.completed" && obj.mode === "subscription" && obj.metadata?.kind === "subscription") {
     await onSubscriptionCheckout(obj);
+    return NextResponse.json({ received: true });
+  }
+  if (event.type === "invoice.paid") {
+    await onInvoicePaid(obj);
     return NextResponse.json({ received: true });
   }
   if (event.type === "customer.subscription.updated" || event.type === "customer.subscription.deleted" || event.type === "invoice.payment_failed") {
@@ -114,4 +119,15 @@ async function onSubscriptionChange(type: string, obj: any) {
       cancelledAt: obj.cancel_at_period_end ? sub.cancelledAt ?? new Date() : null,
     },
   });
+}
+
+/** Mensalidade paga: gera a comissão do vendedor parceiro (idempotente pelo id da fatura). */
+async function onInvoicePaid(obj: any) {
+  const paid = typeof obj.amount_paid === "number" ? obj.amount_paid / 100 : 0;
+  if (paid <= 0 || typeof obj.id !== "string") return;
+  let providerId: string | undefined = obj.subscription_details?.metadata?.providerId;
+  if (!providerId && typeof obj.subscription === "string") {
+    providerId = (await prisma.subscription.findFirst({ where: { subscriptionId: obj.subscription }, select: { providerId: true } }))?.providerId;
+  }
+  if (providerId) await recordSubscriptionPayment(providerId, paid, obj.id, "Mensalidade (Stripe)");
 }

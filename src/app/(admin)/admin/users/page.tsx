@@ -11,7 +11,7 @@ import { api } from "@/lib/api-client";
 import { Search, Users, Shield, Store, User, Ban, CheckCircle, Plus, Loader2 } from "lucide-react";
 import { PhoneInput, DocumentInput, UfInput, CepInput } from "@/components/ui/masked-inputs";
 
-type UserRole = "CLIENT" | "PROVIDER" | "ADMIN" | "FISCAL";
+type UserRole = "CLIENT" | "PROVIDER" | "ADMIN" | "FISCAL" | "SELLER";
 interface UserData {
   id: string;
   name: string;
@@ -29,6 +29,7 @@ const ROLE = {
   PROVIDER: { label: "Fornecedor", color: "bg-purple-100 text-purple-800", icon: Store },
   ADMIN: { label: "Admin", color: "bg-red-100 text-red-800", icon: Shield },
   FISCAL: { label: "Fiscal", color: "bg-green-100 text-green-800", icon: CheckCircle },
+  SELLER: { label: "Vendedor", color: "bg-orange-100 text-orange-800", icon: User },
 } as const;
 
 export default function UsersPage() {
@@ -123,6 +124,7 @@ export default function UsersPage() {
           <option value="PROVIDER">Fornecedores</option>
           <option value="ADMIN">Administradores</option>
           <option value="FISCAL">Fiscais</option>
+          <option value="SELLER">Vendedores</option>
         </select>
         <Button onClick={() => setShowCreate(true)}>
           <Plus className="mr-2 h-4 w-4" />

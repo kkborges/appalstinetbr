@@ -10,7 +10,7 @@ const subSchema = z.object({
 
 // Registra este aparelho para receber push. Um endpoint pertence a um único usuário (quem entrou por último).
 export async function POST(request: Request) {
-  const guard = await requireRole("CLIENT", "PROVIDER", "ADMIN", "FISCAL");
+  const guard = await requireRole("CLIENT", "PROVIDER", "ADMIN", "FISCAL", "SELLER");
   if (guard.error) return guard.error;
   const parsed = subSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Inscrição inválida" }, { status: 400 });
@@ -28,7 +28,7 @@ export async function POST(request: Request) {
 
 // Desativa este aparelho (só a inscrição do próprio usuário)
 export async function DELETE(request: Request) {
-  const guard = await requireRole("CLIENT", "PROVIDER", "ADMIN", "FISCAL");
+  const guard = await requireRole("CLIENT", "PROVIDER", "ADMIN", "FISCAL", "SELLER");
   if (guard.error) return guard.error;
   const body = await request.json().catch(() => null);
   const endpoint = typeof body?.endpoint === "string" ? body.endpoint : "";

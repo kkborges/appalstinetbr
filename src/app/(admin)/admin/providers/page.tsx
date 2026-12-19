@@ -24,6 +24,7 @@ interface Provider {
   createdAt: string;
   user: { id: string; name: string; email: string; isActive: boolean };
   categories: { category: { id: string; name: string; icon: string | null } }[];
+  sellerId: string | null;
   subscription: { status: string; endDate: string | null; plan: { name: string; slug: string } } | null;
   _count: { products: number; orders: number; reviews: number };
 }
@@ -49,9 +50,34 @@ export default function ProvidersPage() {
   const [planSlug, setPlanSlug] = useState("free");
   const [trialDays, setTrialDays] = useState(0);
   const [savingPlan, setSavingPlan] = useState(false);
+  const [sellers, setSellers] = useState<{ id: string; name: string; code: string }[]>([]);
+  const [sellerId, setSellerId] = useState("");
+  const [payAmount, setPayAmount] = useState("");
+  const saveSeller = async () => {
+    if (!selected) return;
+    try {
+      await api(`/api/admin/providers/${selected.id}/seller`, { method: "PUT", body: { sellerId: sellerId || null } });
+      toast({ title: "Vendedor atualizado" });
+      await load();
+    } catch (e) {
+      toast({ title: "Não foi possível alterar", description: (e as Error).message, variant: "destructive" });
+    }
+  };
+  const registerPayment = async () => {
+    if (!selected) return;
+    try {
+      const r = await api<{ commission: number }>(`/api/admin/providers/${selected.id}/payment`, { method: "POST", body: { amount: Number(payAmount.replace(",", ".")) } });
+      toast({ title: r.commission > 0 ? `Comissão gerada: R$ ${r.commission.toFixed(2).replace(".", ",")}` : "Nenhuma comissão gerada (fora do prazo ou comissão zerada)" });
+      setPayAmount("");
+    } catch (e) {
+      toast({ title: "Não foi possível registrar", description: (e as Error).message, variant: "destructive" });
+    }
+  };
   useEffect(() => {
     if (!selected) return;
     setPlanSlug(selected.subscription?.plan.slug ?? "free");
+    setSellerId(selected.sellerId ?? "");
+    api<{ sellers: { id: string; name: string; profile: { code: string } | null }[] }>("/api/admin/sellers").then((d) => setSellers(d.sellers.map((s) => ({ id: s.id, name: s.name, code: s.profile?.code ?? "" })))).catch(() => {});
     setTrialDays(0);
     if (plans.length === 0) api<{ plans: { slug: string; name: string; price: number }[] }>("/api/admin/plans").then((d) => setPlans(d.plans)).catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -311,6 +337,24 @@ export default function ProvidersPage() {
                 </label>
                 <Button disabled={savingPlan} onClick={assignPlan}>{savingPlan ? "Salvando…" : "Aplicar"}</Button>
               </div>
+            </div>
+            <div className="space-y-2 rounded-lg border p-3">
+              <div className="font-medium text-gray-700">Vendedor parceiro</div>
+              <div className="flex flex-wrap items-end gap-2">
+                <select aria-label="Vendedor" className="rounded-md border border-gray-300 px-3 py-2" value={sellerId} onChange={(e) => setSellerId(e.target.value)}>
+                  <option value="">Nenhum</option>
+                  {sellers.map((s) => <option key={s.id} value={s.id}>{s.name} ({s.code})</option>)}
+                </select>
+                <Button variant="outline" onClick={saveSeller}>Salvar vendedor</Button>
+              </div>
+              {selected.sellerId && (
+                <div className="flex flex-wrap items-end gap-2 border-t pt-2">
+                  <label className="text-xs text-gray-600">Mensalidade recebida fora do Stripe (R$)
+                    <Input className="mt-1 w-32" inputMode="decimal" placeholder="149,90" value={payAmount} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setPayAmount(e.target.value)} />
+                  </label>
+                  <Button variant="outline" disabled={!payAmount} onClick={registerPayment}>Gerar comissão</Button>
+                </div>
+              )}
             </div>
             <div className="flex justify-end">
               <Button variant="outline" onClick={() => setSelected(null)}>

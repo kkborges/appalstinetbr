@@ -29,6 +29,13 @@ export default function RegisterProviderPage() {
   const router = useRouter();
   const { toast } = useToast();
   const [form, setForm] = useState(empty);
+  // código do vendedor parceiro: vem do link/QR (?ref=) ou do cookie guardado por 30 dias
+  const [ref, setRef] = useState("");
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search).get("ref");
+    const c = document.cookie.split("; ").find((x) => x.startsWith("ref="))?.split("=")[1];
+    setRef((q || c || "").toUpperCase().slice(0, 20));
+  }, []);
   const [categories, setCategories] = useState<Category[]>([]);
   const [selected, setSelected] = useState<string[]>([]);
   const [locating, setLocating] = useState(false);
@@ -83,7 +90,7 @@ export default function RegisterProviderPage() {
           description: form.description || undefined, phone: form.phone, whatsapp: form.whatsapp || undefined,
           street: form.street, number: form.number, complement: form.complement || undefined,
           neighborhood: form.neighborhood, city: form.city, state: form.state.toUpperCase(), zipCode: form.zipCode,
-          latitude, longitude, categoryIds: selected,
+          latitude, longitude, categoryIds: selected, ref: ref || undefined,
         },
       });
       toast({ title: "Negócio cadastrado!", description: "Entre com seu email e senha. Um fiscal vai verificar o endereço." });
@@ -101,6 +108,7 @@ export default function RegisterProviderPage() {
         <div className="mb-6 text-center">
           <Store className="mx-auto mb-2 h-10 w-10 text-purple-600" />
           <h1 className="text-3xl font-bold text-gray-900">Cadastre seu negócio</h1>
+          {ref && <p className="mt-2 inline-block rounded-full bg-orange-100 px-3 py-1 text-xs font-medium text-orange-800">Cadastro indicado por um vendedor parceiro ({ref})</p>}
           <p className="mt-1 text-gray-600">Apareça para clientes perto de você. Depois do cadastro, um agente fiscal confirma o endereço e seu negócio recebe o selo <strong>Verificado</strong>.</p>
         </div>
 

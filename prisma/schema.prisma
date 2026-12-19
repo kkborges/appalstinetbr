@@ -21,6 +21,7 @@ enum UserRole {
   PROVIDER
   ADMIN
   FISCAL
+  SELLER // vendedor parceiro (indica fornecedores e recebe comissão)
 }
 
 enum OrderStatus {
@@ -116,6 +117,9 @@ model User {
   operatorOf       ProviderUser[]
   passwordResets   PasswordReset[]
   pushSubscriptions PushSubscription[]
+  sellerProfile    SellerProfile?
+  referredProviders Provider[]      @relation("SellerReferrals")
+  commissions      Commission[]
 
   @@index([email])
   @@index([role])
@@ -208,6 +212,11 @@ model Provider {
   pixKey           String?
 
   // Stripe Connect (conta Express do fornecedor): recebe os pagamentos online direto, menos a comissão da plataforma
+  // Vendedor parceiro que trouxe este fornecedor (atribuído no cadastro pelo código/link)
+  sellerId         String?
+  referredBy       User?    @relation("SellerReferrals", fields: [sellerId], references: [id], onDelete: SetNull)
+  commissions      Commission[]
+
   stripeAccountId  String?  @unique
   stripeOnboarded  Boolean  @default(false) // cobranças habilitadas na conta Stripe
 
@@ -699,4 +708,58 @@ model PushSubscription {
 
   @@index([userId])
   @@map("push_subscriptions")
+}
+
+// ============================================
+// VENDEDORES PARCEIROS E COMISSÕES
+// ============================================
+enum CommissionType {
+  ACTIVATION   // bônus fixo quando o fornecedor é "ativado" (produtos cadastrados)
+  SUBSCRIPTION // percentual sobre mensalidades pagas
+}
+
+enum CommissionStatus {
+  PENDING   // gerada pelo sistema, aguardando conferência
+  APPROVED  // conferida pelo admin, a pagar
+  PAID
+  CANCELLED
+}
+
+model SellerProfile {
+  id                String   @id @default(cuid())
+  userId            String   @unique
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  code              String   @unique // aparece no link/QR (ex.: MARIA-K7Q2)
+  isActive          Boolean  @default(true)
+  commissionPercent Decimal? @db.Decimal(5, 2)  // sobrescreve o padrão da plataforma
+  activationBounty  Decimal? @db.Decimal(10, 2) // sobrescreve o padrão da plataforma
+  pixKey            String?
+  notes             String?  @db.Text
+  visits            Int      @default(0) // aberturas do link/QR (aproximado)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@map("seller_profiles")
+}
+
+model Commission {
+  id         String           @id @default(cuid())
+  sellerId   String
+  seller     User             @relation(fields: [sellerId], references: [id], onDelete: Cascade)
+  providerId String
+  provider   Provider         @relation(fields: [providerId], references: [id], onDelete: Cascade)
+  type       CommissionType
+  status     CommissionStatus @default(PENDING)
+  amount     Decimal          @db.Decimal(10, 2)
+  baseAmount Decimal?         @db.Decimal(10, 2) // valor da mensalidade que originou (SUBSCRIPTION)
+  percent    Decimal?         @db.Decimal(5, 2)
+  reference  String           // "activation" ou id da cobrança — garante que não duplica
+  note       String?
+  createdAt  DateTime         @default(now())
+  approvedAt DateTime?
+  paidAt     DateTime?
+
+  @@unique([providerId, type, reference])
+  @@index([sellerId, status])
+  @@map("commissions")
 }

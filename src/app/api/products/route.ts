@@ -6,6 +6,7 @@ import { getProviderContext } from "@/lib/api-auth";
 import { z } from "zod";
 import { productSchema } from "@/lib/product-schema";
 import { PlanLimitError, assertCanAddProduct, assertFeatured, assertPhotos, getPlanState } from "@/lib/plans";
+import { checkActivation } from "@/lib/commissions";
 
 export async function GET(request: Request) {
   try {
@@ -122,6 +123,8 @@ export async function POST(request: Request) {
         subcategory: true,
       },
     });
+
+    void checkActivation(provider.id); // bônus do vendedor parceiro, se for o caso
 
     return NextResponse.json({ product }, { status: 201 });
   } catch (error) {

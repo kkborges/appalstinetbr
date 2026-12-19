@@ -10,7 +10,7 @@ import { clientIp, rateLimit, resetRateLimit } from "@/lib/rate-limit";
 import bcrypt from "bcryptjs";
 
 // Define UserRole type locally to avoid Prisma generation issues
-type UserRole = "CLIENT" | "PROVIDER" | "ADMIN" | "FISCAL";
+type UserRole = "CLIENT" | "PROVIDER" | "ADMIN" | "FISCAL" | "SELLER";
 
 /**
  * Regras do login social. Devolve true (permitido) ou o caminho de erro.
