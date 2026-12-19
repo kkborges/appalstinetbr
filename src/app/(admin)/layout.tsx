@@ -68,7 +68,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
                 href={item.href}
                 className={`flex items-center gap-3 px-4 py-3 rounded-lg transition-colors ${
                   isActive
-                    ? "bg-red-50 text-red-600 font-medium"
+                    ? "bg-purple-50 text-purple-600 font-medium"
                     : "text-gray-700 hover:bg-gray-100"
                 }`}
               >
@@ -82,8 +82,8 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
         {/* User Info */}
         <div className="p-4 border-t">
           <div className="flex items-center gap-3 mb-3">
-            <div className="h-10 w-10 rounded-full bg-red-100 flex items-center justify-center">
-              <span className="text-red-600 font-medium">
+            <div className="h-10 w-10 rounded-full bg-purple-100 flex items-center justify-center">
+              <span className="text-purple-600 font-medium">
                 {session?.user?.name?.charAt(0) || "A"}
               </span>
             </div>
