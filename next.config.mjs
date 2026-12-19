@@ -21,7 +21,11 @@ const nextConfig = {
     ],
   },
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      // o service worker nunca pode ficar preso em cache, senão as atualizações do app não chegam
+      { source: "/sw.js", headers: [{ key: "Cache-Control", value: "no-cache, no-store, must-revalidate" }, { key: "Service-Worker-Allowed", value: "/" }] },
+    ];
   },
   // Acesso pela rede local durante o desenvolvimento
   ...(isDev && { allowedDevOrigins: ["192.168.0.20"] }),

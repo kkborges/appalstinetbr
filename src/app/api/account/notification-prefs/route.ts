@@ -11,7 +11,7 @@ export async function GET() {
   return NextResponse.json({ prefs: normalizePrefs(u?.notificationPrefs) }, { headers: { "Cache-Control": "no-store" } });
 }
 
-const schema = z.object({ orders: z.boolean(), reviews: z.boolean(), system: z.boolean(), email: z.boolean().default(true) });
+const schema = z.object({ orders: z.boolean(), reviews: z.boolean(), system: z.boolean(), email: z.boolean().default(true), push: z.boolean().default(true) });
 
 export async function PUT(request: Request) {
   const guard = await requireRole("CLIENT", "PROVIDER", "ADMIN", "FISCAL");

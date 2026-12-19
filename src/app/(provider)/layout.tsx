@@ -16,6 +16,7 @@ import {
   Store
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { appSignOut } from "@/components/pwa/pwa-provider";
 
 const menuItems = [
   { href: "/provider/dashboard", label: "Dashboard", icon: LayoutDashboard },
@@ -80,7 +81,7 @@ export default function ProviderLayout({ children }: { children: ReactNode }) {
           <Button
             variant="outline"
             className="w-full justify-start"
-            onClick={() => signOut({ callbackUrl: "/auth/login" })}
+            onClick={() => appSignOut("/auth/login")}
           >
             <LogOut className="mr-2 h-4 w-4" />
             Sair

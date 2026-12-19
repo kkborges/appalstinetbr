@@ -5,6 +5,7 @@ import { NotificationBell } from "@/components/notifications";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSession, signOut } from "next-auth/react";
+import { appSignOut } from "@/components/pwa/pwa-provider";
 import {
   Plug,
   LayoutDashboard,
@@ -92,7 +93,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
             </div>
           </div>
           <button
-            onClick={() => signOut({ callbackUrl: "/auth/login" })}
+            onClick={() => appSignOut("/auth/login")}
             className="w-full flex items-center justify-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 rounded-lg transition-colors"
           >
             <LogOut className="h-4 w-4" />

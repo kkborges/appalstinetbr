@@ -7,6 +7,6 @@ export const NOTIFY_CATEGORIES: { key: NotifyCategory; label: string; hint: stri
   { key: "system", label: "Avisos do sistema", hint: "Verificação do endereço e outros avisos da plataforma" },
 ];
 
-export type NotifyPrefs = Record<NotifyCategory | "email", boolean>;
-export const DEFAULT_PREFS: NotifyPrefs = { orders: true, reviews: true, system: true, email: true };
+export type NotifyPrefs = Record<NotifyCategory | "email" | "push", boolean>;
+export const DEFAULT_PREFS: NotifyPrefs = { orders: true, reviews: true, system: true, email: true, push: true };
 

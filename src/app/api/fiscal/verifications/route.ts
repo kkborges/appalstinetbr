@@ -28,10 +28,27 @@ export async function GET() {
   return NextResponse.json({ verifications: verifications.map(serialize), maxDistanceM: MAX_VERIFICATION_DISTANCE_M });
 }
 
+/** Vistoria feita offline e enviada depois: registra o horário real da captura nas observações. */
+function withCaptureNote(notes: string | undefined, capturedAt: string | undefined): string | null {
+  const base = notes?.trim() || "";
+  if (capturedAt) {
+    const t = new Date(capturedAt);
+    const ageMin = (Date.now() - t.getTime()) / 60_000;
+    if (ageMin > 5 && ageMin < 60 * 24 * 14) {
+      const label = `[Registrada em campo em ${t.toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", dateStyle: "short", timeStyle: "short" })}, enviada depois por falta de internet]`;
+      return base ? `${base}\n${label}` : label;
+    }
+  }
+  return base || null;
+}
+
 const schema = z
   .object({
     providerId: z.string().min(1),
-    photo: z.string().url("Foto inválida").refine((u) => /^https?:\/\//i.test(u), "Foto inválida"),
+    // foto enviada ao Cloudinary (https://…) ou guardada no servidor (/api/uploads/…)
+    photo: z.string().refine((u) => /^\/api\/uploads\/[a-f0-9]{32}\.(jpg|png|webp|gif)$/.test(u) || /^https?:\/\/\S+$/i.test(u), "Foto inválida"),
+    // quando a vistoria foi feita sem internet: horário em que foi registrada em campo
+    capturedAt: z.string().datetime().optional(),
     latitude: z.number().min(-90).max(90),
     longitude: z.number().min(-180).max(180),
     isValid: z.boolean(),
@@ -72,7 +89,7 @@ export async function POST(request: Request) {
     const v = await tx.verification.create({
       data: {
         providerId: provider.id, fiscalId: session.user.id, photo: d.photo,
-        latitude: d.latitude, longitude: d.longitude, isValid: d.isValid, distance, notes: d.notes || null,
+        latitude: d.latitude, longitude: d.longitude, isValid: d.isValid, distance, notes: withCaptureNote(d.notes, d.capturedAt),
       },
       select,
     });

@@ -115,6 +115,7 @@ model User {
   verifications    Verification[]  @relation("FiscalVerifications")
   operatorOf       ProviderUser[]
   passwordResets   PasswordReset[]
+  pushSubscriptions PushSubscription[]
 
   @@index([email])
   @@index([role])
@@ -679,4 +680,22 @@ model PasswordReset {
 
   @@index([userId])
   @@map("password_resets")
+}
+
+// ============================================
+// NOTIFICAÇÕES PUSH (Web Push / VAPID)
+// ============================================
+model PushSubscription {
+  id        String   @id @default(cuid())
+  userId    String
+  endpoint  String   @unique @db.Text
+  p256dh    String
+  auth      String
+  userAgent String?
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("push_subscriptions")
 }

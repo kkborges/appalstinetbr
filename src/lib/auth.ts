@@ -1,6 +1,9 @@
 import { NextAuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import GoogleProvider from "next-auth/providers/google";
+import FacebookProvider from "next-auth/providers/facebook";
+import { getIntegration } from "@/lib/integrations";
+import { getSettings } from "@/lib/settings";
 import { PrismaAdapter } from "@next-auth/prisma-adapter";
 import { prisma } from "@/lib/prisma";
 import { clientIp, rateLimit, resetRateLimit } from "@/lib/rate-limit";
@@ -9,13 +12,42 @@ import bcrypt from "bcryptjs";
 // Define UserRole type locally to avoid Prisma generation issues
 type UserRole = "CLIENT" | "PROVIDER" | "ADMIN" | "FISCAL";
 
+/**
+ * Regras do login social. Devolve true (permitido) ou o caminho de erro.
+ * Só CLIENT e FISCAL entram por rede social (ADMIN e PROVIDER usam e-mail e senha); conta desativada nunca entra;
+ * cadastro novo respeita a configuração "permitir cadastros"; e-mail precisa existir e, quando o provedor informa, estar verificado.
+ */
+export async function checkOAuthSignIn(i: { email?: string | null; provider: string; emailVerified?: boolean }): Promise<true | string> {
+  const email = (i.email || "").trim().toLowerCase();
+  if (!email) return "/auth/login?error=OAuthNoEmail";
+  if (i.emailVerified === false) return "/auth/login?error=OAuthEmailNotVerified";
+  const existing = await prisma.user.findUnique({ where: { email }, select: { isActive: true, role: true } });
+  if (existing) {
+    if (!existing.isActive) return "/auth/login?error=OAuthDisabled";
+    if (existing.role !== "CLIENT" && existing.role !== "FISCAL") return "/auth/login?error=OAuthRoleNotAllowed";
+    return true;
+  }
+  if (!(await getSettings()).allowRegistration) return "/auth/login?error=RegistrationClosed";
+  return true;
+}
+
+/** Opções do NextAuth + provedores sociais configurados em Admin › Integrações (variáveis de ambiente como reserva). */
+export async function getAuthOptions(): Promise<NextAuthOptions> {
+  const d = await getIntegration("oauth").catch(() => null);
+  const gId = (d?.config.googleClientId as string) || process.env.GOOGLE_CLIENT_ID || "";
+  const gSecret = d?.secrets.googleClientSecret || process.env.GOOGLE_CLIENT_SECRET || "";
+  const fId = (d?.config.facebookClientId as string) || process.env.FACEBOOK_CLIENT_ID || "";
+  const fSecret = d?.secrets.facebookClientSecret || process.env.FACEBOOK_CLIENT_SECRET || "";
+  const extra = [];
+  // allowDangerousEmailAccountLinking é seguro aqui: o callback signIn só libera CLIENT/FISCAL e e-mail verificado
+  if (gId && gSecret) extra.push(GoogleProvider({ clientId: gId, clientSecret: gSecret, allowDangerousEmailAccountLinking: true }));
+  if (fId && fSecret) extra.push(FacebookProvider({ clientId: fId, clientSecret: fSecret, allowDangerousEmailAccountLinking: true }));
+  return { ...authOptions, providers: [...authOptions.providers, ...extra] };
+}
+
 export const authOptions: NextAuthOptions = {
   adapter: PrismaAdapter(prisma),
   providers: [
-    GoogleProvider({
-      clientId: process.env.GOOGLE_CLIENT_ID || "",
-      clientSecret: process.env.GOOGLE_CLIENT_SECRET || "",
-    }),
     CredentialsProvider({
       name: "credentials",
       credentials: {
@@ -71,6 +103,14 @@ export const authOptions: NextAuthOptions = {
     }),
   ],
   callbacks: {
+    async signIn({ user, account, profile }) {
+      if (!account || account.type !== "oauth") return true;
+      return checkOAuthSignIn({
+        email: user.email,
+        provider: account.provider,
+        emailVerified: (profile as { email_verified?: boolean } | undefined)?.email_verified,
+      });
+    },
     async jwt({ token, user, trigger, session }) {
       if (user) {
         token.id = user.id;

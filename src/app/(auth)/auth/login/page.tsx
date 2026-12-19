@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { signIn } from "next-auth/react";
+import { useEffect, useState } from "react";
+import { getProviders, signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
@@ -16,6 +16,18 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { useToast } from "@/components/ui/use-toast";
+
+const SOCIAL_ERRORS: Record<string, string> = {
+  OAuthNoEmail: "A rede social não informou um e-mail. Use e-mail e senha.",
+  OAuthEmailNotVerified: "O e-mail desta conta não está verificado na rede social.",
+  OAuthDisabled: "Sua conta está desativada. Entre em contato com o suporte.",
+  OAuthRoleNotAllowed: "Esta conta só pode entrar com e-mail e senha.",
+  RegistrationClosed: "Novos cadastros estão temporariamente desativados.",
+  OAuthAccountNotLinked: "Já existe uma conta com este e-mail. Entre com e-mail e senha.",
+  AccessDenied: "Acesso negado.",
+  OAuthCallback: "A rede social recusou o login. Tente de novo.",
+  Configuration: "Login social indisponível no momento.",
+};
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
@@ -63,16 +75,25 @@ export default function LoginPage() {
     }
   };
 
-  const handleGoogleLogin = async () => {
+  const [socials, setSocials] = useState<string[]>([]);
+  useEffect(() => {
+    getProviders()
+      .then((p) => setSocials(Object.keys(p ?? {}).filter((k) => k !== "credentials")))
+      .catch(() => {});
+    const err = new URLSearchParams(window.location.search).get("error");
+    // pequeno atraso: o Toaster ainda está montando quando este efeito roda
+    if (err && SOCIAL_ERRORS[err]) setTimeout(() => toast({ title: "Não foi possível entrar", description: SOCIAL_ERRORS[err], variant: "destructive" }), 400);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const socialLogin = async (provider: string) => {
     setIsLoading(true);
+    const wanted = new URLSearchParams(window.location.search).get("redirect");
+    const callbackUrl = wanted && wanted.startsWith("/") && !wanted.startsWith("//") ? wanted : "/marketplace";
     try {
-      await signIn("google", { callbackUrl: "/" });
+      await signIn(provider, { callbackUrl });
     } catch {
-      toast({
-        title: "Erro ao fazer login",
-        description: "Ocorreu um erro ao fazer login com Google",
-        variant: "destructive",
-      });
+      toast({ title: "Erro ao fazer login", description: "Ocorreu um erro ao entrar com a rede social", variant: "destructive" });
       setIsLoading(false);
     }
   };
@@ -126,25 +147,20 @@ export default function LoginPage() {
               {isLoading ? "Entrando..." : "Entrar"}
             </Button>
 
-            <div className="relative">
-              <div className="absolute inset-0 flex items-center">
-                <span className="w-full border-t" />
-              </div>
-              <div className="relative flex justify-center text-xs uppercase">
-                <span className="bg-white px-2 text-muted-foreground">
-                  Ou continue com
-                </span>
-              </div>
-            </div>
-
-            <Button
-              type="button"
-              variant="outline"
-              className="w-full"
-              onClick={handleGoogleLogin}
-              disabled={isLoading}
-            >
-              <svg className="mr-2 h-4 w-4" viewBox="0 0 24 24">
+            {socials.length > 0 && (
+              <>
+                <div className="relative">
+                  <div className="absolute inset-0 flex items-center">
+                    <span className="w-full border-t" />
+                  </div>
+                  <div className="relative flex justify-center text-xs uppercase">
+                    <span className="bg-white px-2 text-muted-foreground">Ou continue com</span>
+                  </div>
+                </div>
+                <div className="grid w-full gap-2">
+                  {socials.includes("google") && (
+                    <Button type="button" variant="outline" className="w-full" onClick={() => socialLogin("google")} disabled={isLoading}>
+                      <svg className="mr-2 h-4 w-4" viewBox="0 0 24 24">
                 <path
                   d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
                   fill="#4285F4"
@@ -162,8 +178,21 @@ export default function LoginPage() {
                   fill="#EA4335"
                 />
               </svg>
-              Google
-            </Button>
+                      Google
+                    </Button>
+                  )}
+                  {socials.includes("facebook") && (
+                    <Button type="button" variant="outline" className="w-full" onClick={() => socialLogin("facebook")} disabled={isLoading}>
+                      <svg className="mr-2 h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">
+                        <path fill="#1877F2" d="M24 12.07C24 5.4 18.63 0 12 0S0 5.4 0 12.07C0 18.1 4.39 23.1 10.13 24v-8.44H7.08v-3.49h3.05V9.41c0-3.02 1.8-4.7 4.55-4.7 1.31 0 2.69.24 2.69.24v2.97h-1.52c-1.5 0-1.96.93-1.96 1.89v2.26h3.33l-.53 3.49h-2.8V24C19.61 23.1 24 18.1 24 12.07z" />
+                      </svg>
+                      Facebook
+                    </Button>
+                  )}
+                </div>
+                <p className="text-center text-xs text-gray-500">O login social é para clientes e fiscais.</p>
+              </>
+            )}
 
             <div className="text-center text-sm">
               Não tem uma conta?{" "}

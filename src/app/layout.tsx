@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { SessionProvider } from "@/components/providers/session-provider";
 import { Toaster } from "@/components/ui/toaster";
+import { PwaProvider } from "@/components/pwa/pwa-provider";
 
 export const metadata: Metadata = {
   title: "Location Marketplace - Encontre fornecedores e serviços próximos",
@@ -28,6 +29,7 @@ export default function RootLayout({
         <SessionProvider>
           {children}
           <Toaster />
+          <PwaProvider />
         </SessionProvider>
       </body>
     </html>

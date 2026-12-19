@@ -12,7 +12,7 @@ export type FieldDef = {
 };
 export type ServiceDef = { key: IntegrationKey; title: string; description: string; fields: FieldDef[] };
 
-export const INTEGRATION_KEYS = ["smtp", "payment", "storage"] as const;
+export const INTEGRATION_KEYS = ["smtp", "payment", "storage", "oauth"] as const;
 export type IntegrationKey = (typeof INTEGRATION_KEYS)[number];
 
 export const SERVICES: ServiceDef[] = [
@@ -60,6 +60,17 @@ export const SERVICES: ServiceDef[] = [
     ],
   },
   {
+    key: "oauth",
+    title: "Login social (Google e Facebook)",
+    description: "Permite entrar com a conta Google ou Facebook. Só clientes e fiscais podem usar; administradores e fornecedores entram com e-mail e senha. O Instagram não oferece login para este tipo de app.",
+    fields: [
+      { name: "googleClientId", label: "Google — ID do cliente", type: "text", placeholder: "…apps.googleusercontent.com" },
+      { name: "googleClientSecret", label: "Google — segredo do cliente", type: "password", secret: true },
+      { name: "facebookClientId", label: "Facebook — ID do app", type: "text", placeholder: "1234567890" },
+      { name: "facebookClientSecret", label: "Facebook — chave secreta do app", type: "password", secret: true },
+    ],
+  },
+  {
     key: "storage",
     title: "Armazenamento de imagens (Cloudinary)",
     description: "Opcional. Sem isto, as imagens ficam no disco do servidor. Com isto, vão para o Cloudinary.",
@@ -90,6 +101,10 @@ export const CONFIG_SCHEMAS = {
     publicKey: optStr(300),
     feePercent: z.preprocess((v) => (v === "" || v == null ? 0 : Number(v)), z.number().min(0, "Comissão não pode ser negativa").max(50, "Comissão máxima: 50%")),
   }),
+  oauth: z.object({
+    googleClientId: optStr(200),
+    facebookClientId: optStr(100).refine((v) => v === "" || /^\d+$/.test(v), "O ID do app do Facebook é só números"),
+  }),
   storage: z.object({
     cloudName: optStr(100).refine((v) => v === "" || /^[a-zA-Z0-9_-]+$/.test(v), "Cloud name inválido"),
     uploadPreset: optStr(100),
@@ -101,4 +116,5 @@ export const SECRET_NAMES: Record<IntegrationKey, string[]> = {
   smtp: ["password"],
   payment: ["accessToken", "webhookSecret"],
   storage: ["apiSecret"],
+  oauth: ["googleClientSecret", "facebookClientSecret"],
 };

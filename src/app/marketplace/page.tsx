@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { Search, MapPin, Star, Phone, MessageCircle } from "lucide-react";
+import { appSignOut } from "@/components/pwa/pwa-provider";
 
 export default function ClientPage() {
   const { data: session, status } = useSession();
@@ -127,7 +128,7 @@ export default function ClientPage() {
                   <Button variant="ghost" onClick={() => router.push("/marketplace/cart")}>
                     Carrinho
                   </Button>
-                  <Button variant="outline" onClick={() => signOut({ callbackUrl: "/" })}>
+                  <Button variant="outline" onClick={() => appSignOut("/")}>
                     Sair
                   </Button>
                 </>

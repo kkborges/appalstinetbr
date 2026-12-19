@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { useCartStore } from "@/lib/cart-store";
 import { useSiteSettings } from "@/lib/use-site-settings";
 import { NotificationBell } from "@/components/notifications";
+import { appSignOut } from "@/components/pwa/pwa-provider";
 
 /** Cabeçalho das páginas do cliente: carrinho com contador, pedidos e entrar/sair. */
 export function ClientHeader() {
@@ -49,7 +50,7 @@ export function ClientHeader() {
           {session ? (
             <>
               <span className="hidden text-sm text-gray-600 md:inline">Olá, {session.user.name}</span>
-              <Button variant="outline" size="sm" onClick={() => signOut({ callbackUrl: "/" })}>
+              <Button variant="outline" size="sm" onClick={() => appSignOut("/")}>
                 <LogOut className="mr-2 h-4 w-4" />
                 Sair
               </Button>

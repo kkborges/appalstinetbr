@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { CheckCircle, Loader2, Mail, CreditCard, ImageIcon, XCircle, KeyRound } from "lucide-react";
+import { CheckCircle, Loader2, Mail, CreditCard, ImageIcon, XCircle, KeyRound, LogIn } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -11,7 +11,7 @@ import { api } from "@/lib/api-client";
 import { SERVICES, type FieldDef, type ServiceDef } from "@/lib/integrations-meta";
 
 type ServerState = Record<string, { config: Record<string, unknown>; secretsSet: Record<string, boolean>; updatedAt: string | null }>;
-const ICONS = { smtp: Mail, payment: CreditCard, storage: ImageIcon } as const;
+const ICONS = { smtp: Mail, payment: CreditCard, storage: ImageIcon, oauth: LogIn } as const;
 
 function ServiceCard({ def, state, onSaved }: { def: ServiceDef; state: ServerState[string]; onSaved: () => void }) {
   const { toast } = useToast();
@@ -121,6 +121,18 @@ function ServiceCard({ def, state, onSaved }: { def: ServiceDef; state: ServerSt
             <div key={f.name} className={f.type === "boolean" ? "md:col-span-2" : ""}>{input(f)}</div>
           ))}
         </div>
+        {def.key === "oauth" && (
+          <div className="rounded-md border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900">
+            <p className="mb-2 font-semibold">Endereços de retorno (cole nos painéis do Google e do Facebook)</p>
+            <ul className="list-disc space-y-1 pl-5">
+              <li>Google (Console de APIs › Credenciais › ID do cliente OAuth, tipo “Aplicativo da Web”):{" "}
+                <code className="select-all break-all rounded bg-white px-1 py-0.5">{typeof window !== "undefined" ? window.location.origin : ""}/api/auth/callback/google</code></li>
+              <li>Facebook (Meta for Developers › Login do Facebook › URIs de redirecionamento OAuth válidos):{" "}
+                <code className="select-all break-all rounded bg-white px-1 py-0.5">{typeof window !== "undefined" ? window.location.origin : ""}/api/auth/callback/facebook</code></li>
+            </ul>
+            <p className="mt-2">O botão de cada rede só aparece na tela de login depois que o ID e o segredo dela estiverem salvos.</p>
+          </div>
+        )}
         {def.key === "payment" && (
           <div className="rounded-md border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900">
             <p className="mb-2 font-semibold">Como ativar o pagamento online (Stripe)</p>

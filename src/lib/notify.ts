@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { sendMail } from "@/lib/mailer";
+import { sendPushToUsers } from "@/lib/push";
 
 import { NOTIFY_CATEGORIES as _C, DEFAULT_PREFS, type NotifyCategory, type NotifyPrefs } from "@/lib/notify-meta";
 export { _C as NOTIFY_CATEGORIES, DEFAULT_PREFS };
@@ -12,6 +13,7 @@ export function normalizePrefs(v: unknown): NotifyPrefs {
     reviews: o.reviews !== false,
     system: o.system !== false,
     email: o.email !== false,
+    push: o.push !== false,
   };
 }
 
@@ -47,6 +49,8 @@ export async function notify(
     await prisma.notification.createMany({
       data: targets.map((u) => ({ userId: u.id, type: TYPE_BY_CATEGORY[category], title, body, data: link ? { link } : undefined })),
     });
+    // Push nos aparelhos inscritos (sempre que a categoria está ligada)
+    void sendPushToUsers(targets.filter((u) => normalizePrefs(u.notificationPrefs).push).map((u) => u.id), { title, body, url: link });
     // E-mail só quando o SMTP está configurado e o usuário não desligou "avisos por e-mail"
     const base = (process.env.NEXTAUTH_URL || "").replace(/\/$/, "");
     for (const u of targets) {

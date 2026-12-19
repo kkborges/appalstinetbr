@@ -46,6 +46,16 @@ export async function POST(_req: Request, { params }: { params: Promise<{ key: s
       return NextResponse.json({ ok: !!cfg.webhookSecret, message: `Chave aceita pelo Stripe (${live ? "produção" : "teste"}).${hook}` });
     }
 
+    if (key === "oauth") {
+      const d = await getIntegration("oauth");
+      const g = !!(d.config.googleClientId && d.secrets.googleClientSecret);
+      const f = !!(d.config.facebookClientId && d.secrets.facebookClientSecret);
+      const partial = (!!d.config.googleClientId !== !!d.secrets.googleClientSecret) || (!!d.config.facebookClientId !== !!d.secrets.facebookClientSecret);
+      if (partial) return NextResponse.json({ ok: false, message: "Há uma rede com só o ID ou só o segredo preenchido. Complete os dois." });
+      if (!g && !f) return NextResponse.json({ ok: false, message: "Nenhuma rede configurada." });
+      return NextResponse.json({ ok: true, message: `Ativo na tela de login: ${[g && "Google", f && "Facebook"].filter(Boolean).join(" e ")}. A autorização em si só pode ser confirmada entrando de verdade com a conta.` });
+    }
+
     if (key === "storage") {
       const d = await getIntegration("storage");
       if (!d.config.cloudName) return NextResponse.json({ ok: false, message: "Informe o Cloud name." });

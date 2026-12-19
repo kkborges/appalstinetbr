@@ -20,6 +20,79 @@ interface Item {
 const fmt = (iso: string) =>
   new Date(iso).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 
+function b64ToUint8(b64: string) {
+  const pad = "=".repeat((4 - (b64.length % 4)) % 4);
+  const raw = atob((b64 + pad).replace(/-/g, "+").replace(/_/g, "/"));
+  return Uint8Array.from(raw, (c) => c.charCodeAt(0));
+}
+
+/** Liga/desliga os avisos push NESTE aparelho. */
+function PushDevice() {
+  const { toast } = useToast();
+  const [state, setState] = useState<"checking" | "unsupported" | "denied" | "off" | "on">("checking");
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    (async () => {
+      if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) return setState("unsupported");
+      if (Notification.permission === "denied") return setState("denied");
+      const reg = await navigator.serviceWorker.getRegistration();
+      const sub = await reg?.pushManager.getSubscription();
+      setState(sub ? "on" : "off");
+    })().catch(() => setState("unsupported"));
+  }, []);
+
+  const enable = async () => {
+    setBusy(true);
+    try {
+      const perm = await Notification.requestPermission();
+      if (perm !== "granted") return setState(perm === "denied" ? "denied" : "off");
+      const reg = await navigator.serviceWorker.ready;
+      const { publicKey } = await api<{ publicKey: string }>("/api/push/key");
+      const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToUint8(publicKey) });
+      await api("/api/push/subscribe", { method: "POST", body: sub.toJSON() });
+      setState("on");
+      toast({ title: "Avisos ativados neste aparelho" });
+    } catch (e) {
+      toast({ title: "Não foi possível ativar os avisos", description: (e as Error).message, variant: "destructive" });
+    } finally {
+      setBusy(false);
+    }
+  };
+  const disable = async () => {
+    setBusy(true);
+    try {
+      const reg = await navigator.serviceWorker.getRegistration();
+      const sub = await reg?.pushManager.getSubscription();
+      if (sub) {
+        await api("/api/push/subscribe", { method: "DELETE", body: { endpoint: sub.endpoint } }).catch(() => {});
+        await sub.unsubscribe();
+      }
+      setState("off");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (state === "checking") return null;
+  return (
+    <div className="border-t pt-3 text-sm">
+      <p className="font-medium text-gray-900">Avisos no celular (push)</p>
+      {state === "unsupported" && <p className="text-xs text-gray-500">Este navegador não oferece avisos push. No iPhone, instale o app na Tela de Início primeiro.</p>}
+      {state === "denied" && <p className="text-xs text-gray-500">Os avisos estão bloqueados neste aparelho. Libere nas configurações do navegador.</p>}
+      {state === "off" && (
+        <Button size="sm" className="mt-1" disabled={busy} onClick={enable}>Ativar neste aparelho</Button>
+      )}
+      {state === "on" && (
+        <div className="mt-1 flex items-center gap-3">
+          <span className="text-xs text-green-700">Ativado neste aparelho</span>
+          <Button size="sm" variant="outline" disabled={busy} onClick={disable}>Desativar</Button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 /** Escolha de quais tipos de aviso receber (salva na hora). */
 export function NotificationPrefsForm() {
   const { toast } = useToast();
@@ -49,6 +122,7 @@ export function NotificationPrefsForm() {
           </span>
         </label>
       ))}
+      <PushDevice />
       <label className="flex items-start gap-3 border-t pt-3 text-sm">
         <input type="checkbox" className="mt-1 rounded" checked={prefs.email} onChange={() => toggle("email")} />
         <span>
