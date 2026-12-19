@@ -1,0 +1,103 @@
+import { z } from "zod";
+
+/** Definição dos serviços configuráveis (usada no servidor e na tela do admin). `secret: true` = nunca volta ao navegador. */
+export type FieldDef = {
+  name: string;
+  label: string;
+  type: "text" | "number" | "boolean" | "select" | "password";
+  secret?: boolean;
+  placeholder?: string;
+  hint?: string;
+  options?: { value: string; label: string }[];
+};
+export type ServiceDef = { key: IntegrationKey; title: string; description: string; fields: FieldDef[] };
+
+export const INTEGRATION_KEYS = ["smtp", "payment", "storage"] as const;
+export type IntegrationKey = (typeof INTEGRATION_KEYS)[number];
+
+export const SERVICES: ServiceDef[] = [
+  {
+    key: "smtp",
+    title: "E-mail (SMTP)",
+    description: "Usado na recuperação de senha e nos avisos por e-mail. Use o servidor de e-mail do seu domínio.",
+    fields: [
+      { name: "host", label: "Servidor SMTP", type: "text", placeholder: "smtp.seudominio.com.br" },
+      { name: "port", label: "Porta", type: "number", placeholder: "587", hint: "587 (STARTTLS) ou 465 (SSL)" },
+      { name: "secure", label: "Conexão segura direta (SSL, porta 465)", type: "boolean" },
+      { name: "user", label: "Usuário", type: "text", placeholder: "contato@seudominio.com.br" },
+      { name: "password", label: "Senha", type: "password", secret: true },
+      { name: "fromName", label: "Nome do remetente", type: "text", placeholder: "Meu Marketplace" },
+      { name: "fromEmail", label: "E-mail do remetente", type: "text", placeholder: "contato@seudominio.com.br" },
+    ],
+  },
+  {
+    key: "payment",
+    title: "Gateway de pagamento",
+    description: "Credenciais do provedor de pagamento online. Guarde aqui as chaves; o checkout online usa estas credenciais.",
+    fields: [
+      {
+        name: "provider",
+        label: "Provedor",
+        type: "select",
+        options: [
+          { value: "none", label: "Nenhum (pagamento direto com o fornecedor)" },
+          { value: "mercadopago", label: "Mercado Pago" },
+          { value: "stripe", label: "Stripe" },
+        ],
+      },
+      {
+        name: "mode",
+        label: "Ambiente",
+        type: "select",
+        options: [
+          { value: "sandbox", label: "Teste (sandbox)" },
+          { value: "production", label: "Produção" },
+        ],
+      },
+      { name: "publicKey", label: "Chave pública", type: "text", placeholder: "pk_… / APP_USR-…" },
+      { name: "accessToken", label: "Chave secreta / Access Token", type: "password", secret: true },
+      { name: "webhookSecret", label: "Segredo do webhook (opcional)", type: "password", secret: true },
+    ],
+  },
+  {
+    key: "storage",
+    title: "Armazenamento de imagens (Cloudinary)",
+    description: "Opcional. Sem isto, as imagens ficam no disco do servidor. Com isto, vão para o Cloudinary.",
+    fields: [
+      { name: "cloudName", label: "Cloud name", type: "text", placeholder: "meu-cloud" },
+      { name: "uploadPreset", label: "Upload preset (unsigned)", type: "text", placeholder: "marketplace" },
+      { name: "apiKey", label: "API key (opcional)", type: "text" },
+      { name: "apiSecret", label: "API secret (opcional)", type: "password", secret: true },
+    ],
+  },
+];
+
+const str = (max = 200) => z.string().trim().max(max);
+const optStr = (max = 200) => z.preprocess((v) => (v === null || v === undefined ? "" : v), str(max));
+
+export const CONFIG_SCHEMAS = {
+  smtp: z.object({
+    host: optStr(255).refine((v) => v === "" || /^[a-zA-Z0-9.-]+$/.test(v), "Servidor inválido"),
+    port: z.preprocess((v) => (v === "" || v == null ? undefined : Number(v)), z.number().int().min(1).max(65535).optional()),
+    secure: z.preprocess((v) => v === true || v === "true", z.boolean()),
+    user: optStr(255),
+    fromName: optStr(100),
+    fromEmail: optStr(255).refine((v) => v === "" || z.string().email().safeParse(v).success, "E-mail do remetente inválido"),
+  }),
+  payment: z.object({
+    provider: z.enum(["none", "mercadopago", "stripe"]).default("none"),
+    mode: z.enum(["sandbox", "production"]).default("sandbox"),
+    publicKey: optStr(300),
+  }),
+  storage: z.object({
+    cloudName: optStr(100).refine((v) => v === "" || /^[a-zA-Z0-9_-]+$/.test(v), "Cloud name inválido"),
+    uploadPreset: optStr(100),
+    apiKey: optStr(100),
+  }),
+} as const;
+
+export const SECRET_NAMES: Record<IntegrationKey, string[]> = {
+  smtp: ["password"],
+  payment: ["accessToken", "webhookSecret"],
+  storage: ["apiSecret"],
+};

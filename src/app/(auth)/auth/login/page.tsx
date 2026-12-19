@@ -110,6 +110,11 @@ export default function LoginPage() {
                 required
                 disabled={isLoading}
               />
+              <div className="text-right">
+                <Link href="/auth/forgot-password" className="text-sm text-blue-600 hover:underline">
+                  Esqueci minha senha
+                </Link>
+              </div>
             </div>
           </CardContent>
           <CardFooter className="flex flex-col space-y-4">

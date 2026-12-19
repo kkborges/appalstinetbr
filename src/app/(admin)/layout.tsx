@@ -6,6 +6,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSession, signOut } from "next-auth/react";
 import {
+  Plug,
   LayoutDashboard,
   Store,
   Users,
@@ -24,6 +25,7 @@ const ALL_MENU = [
   { href: "/admin/categories", label: "Categorias", icon: FolderTree, roles: ["ADMIN"] },
   { href: "/admin/fiscal", label: "Verificação Fiscal", icon: FileCheck, roles: ["ADMIN", "FISCAL"] },
   { href: "/admin/analytics", label: "Analytics", icon: TrendingUp, roles: ["ADMIN"] },
+  { href: "/admin/integrations", label: "Integrações", icon: Plug, roles: ["ADMIN"] },
   { href: "/admin/settings", label: "Configurações", icon: Settings, roles: ["ADMIN"] },
 ];
 

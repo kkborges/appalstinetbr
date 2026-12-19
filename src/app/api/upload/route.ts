@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { saveLocalImage } from "@/lib/local-storage";
+import { getCloudinary } from "@/lib/integrations";
 
 export async function POST(request: Request) {
   try {
@@ -41,7 +42,8 @@ export async function POST(request: Request) {
     }
 
     // Sem Cloudinary: grava no disco do servidor (volume persistente) e serve por /api/uploads/<arquivo>
-    if (!process.env.CLOUDINARY_CLOUD_NAME) {
+    const cloud = await getCloudinary();
+    if (!cloud) {
       const name = await saveLocalImage(Buffer.from(await file.arrayBuffer()));
       if (!name) {
         return NextResponse.json({ error: "Formato inválido. Use JPG, PNG, WEBP ou GIF." }, { status: 400 });
@@ -54,11 +56,11 @@ export async function POST(request: Request) {
     uploadFormData.append("file", file);
     uploadFormData.append(
       "upload_preset",
-      process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET || "marketplace"
+      cloud.uploadPreset
     );
     uploadFormData.append("folder", "marketplace");
 
-    const cloudName = process.env.CLOUDINARY_CLOUD_NAME;
+    const cloudName = cloud.cloudName;
     const response = await fetch(
       `https://api.cloudinary.com/v1_1/${cloudName}/image/upload`,
       {

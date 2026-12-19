@@ -113,6 +113,7 @@ model User {
   notifications    Notification[]
   verifications    Verification[]  @relation("FiscalVerifications")
   operatorOf       ProviderUser[]
+  passwordResets   PasswordReset[]
 
   @@index([email])
   @@index([role])
@@ -645,4 +646,31 @@ model SystemSetting {
   updatedBy String?
 
   @@map("system_settings")
+}
+
+// ============================================
+// INTEGRAÇÕES (SMTP, gateway de pagamento, armazenamento de imagens)
+// ============================================
+model IntegrationConfig {
+  key         String   @id // "smtp" | "payment" | "storage"
+  config      Json     @default("{}") // campos não secretos
+  secrets     String?  @db.Text // JSON criptografado (AES-256-GCM) com senhas/tokens; nunca devolvido pela API
+  updatedById String?
+  updatedAt   DateTime @updatedAt
+
+  @@map("integration_configs")
+}
+
+model PasswordReset {
+  id        String   @id @default(cuid())
+  userId    String
+  tokenHash String   @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("password_resets")
 }

@@ -9,6 +9,7 @@ import { useToast } from "@/components/ui/use-toast";
 import { api } from "@/lib/api-client";
 import type { Settings } from "@/lib/settings-defaults";
 import { Save, Globe, SlidersHorizontal, Mail, Database, Lock, Loader2 } from "lucide-react";
+import Link from "next/link";
 
 function Toggle({ label, description, checked, onChange }: { label: string; description: string; checked: boolean; onChange: (v: boolean) => void }) {
   return (
@@ -199,7 +200,18 @@ export default function SettingsPage() {
           </CardContent>
         </Card>
 
-        <SoonCard icon={<Mail className="h-5 w-5 text-gray-500" />} title="Envio de email (SMTP)" text="Notificações por email e recuperação de senha. Ainda não existe envio de emails no sistema." />
+        <Card>
+          <CardHeader>
+            <div className="flex items-center gap-2">
+              <Mail className="h-5 w-5 text-blue-600" />
+              <CardTitle>E-mail, pagamentos e imagens</CardTitle>
+            </div>
+            <CardDescription>
+              Servidor SMTP (recuperação de senha e avisos por e-mail), gateway de pagamento e Cloudinary ficam em{" "}
+              <Link href="/admin/integrations" className="text-blue-600 underline">Integrações</Link>.
+            </CardDescription>
+          </CardHeader>
+        </Card>
         <SoonCard icon={<Database className="h-5 w-5 text-gray-500" />} title="Backup e manutenção" text="Faça o backup do PostgreSQL direto no servidor (pg_dump) até este recurso existir na plataforma." />
       </div>
     </div>

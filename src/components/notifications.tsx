@@ -49,6 +49,13 @@ export function NotificationPrefsForm() {
           </span>
         </label>
       ))}
+      <label className="flex items-start gap-3 border-t pt-3 text-sm">
+        <input type="checkbox" className="mt-1 rounded" checked={prefs.email} onChange={() => toggle("email")} />
+        <span>
+          <span className="font-medium text-gray-900">Também por e-mail</span>
+          <span className="block text-xs text-gray-500">Enviado só se o administrador configurou o e-mail do sistema</span>
+        </span>
+      </label>
     </div>
   );
 }

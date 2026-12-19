@@ -201,3 +201,7 @@ de reaplicar: `npx prisma migrate resolve --applied 20261218000000_init`.
 - **Imagens:** sem Cloudinary configurado, as imagens (produtos e foto da vistoria) são gravadas em `UPLOAD_DIR` (no compose da API: `/home/node/uploads`, dentro do volume `appdata`) e servidas por `/api/uploads/<arquivo>`. Aceita JPG/PNG/WEBP/GIF até 5 MB; SVG é recusado. **Inclua esse volume nos seus backups** (o backup automático cobre só o banco). Com `CLOUDINARY_CLOUD_NAME` definido, o envio vai para o Cloudinary.
 - **Avisos:** ficam dentro do app (sino). Não dependem de e-mail. Recuperação de senha e avisos por e-mail exigem um servidor SMTP, ainda não integrado.
 - **Celular:** o site é um PWA instalável (Android: "Instalar app" no Chrome; iPhone: Compartilhar › Adicionar à Tela de Início).
+
+## Integrações (Admin › Integrações)
+
+SMTP (e-mail), gateway de pagamento e Cloudinary são cadastrados pela tela **Admin › Integrações**. Senhas e chaves ficam **criptografadas no banco** (AES-256-GCM, chave derivada do `NEXTAUTH_SECRET`) e nunca voltam para o navegador. **Se você trocar o `NEXTAUTH_SECRET`, digite as chaves de novo.** Variáveis `SMTP_HOST/PORT/USER/PASSWORD/FROM` e `CLOUDINARY_*` continuam valendo como reserva. Com SMTP configurado, funcionam "Esqueci minha senha" e os avisos por e-mail. O gateway de pagamento fica cadastrado, mas o checkout online ainda não usa essas credenciais.
