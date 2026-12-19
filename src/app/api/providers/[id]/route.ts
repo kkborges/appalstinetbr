@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { onlinePaymentsEnabled } from "@/lib/stripe";
+import { getPlanState } from "@/lib/plans";
 
 // Página pública do fornecedor: somente campos seguros (sem documento, email ou userId)
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -61,6 +62,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   return NextResponse.json({
     provider: {
       ...provider,
+      canOrder: (await getPlanState(provider.id)).plan.hasEcommerce,
       acceptedPayments: onlineOn && provider.stripeOnboarded ? provider.acceptedPayments : provider.acceptedPayments.filter((m) => m !== "ONLINE"),
       products: provider.products.map((p) => ({ ...p, price: Number(p.price) })),
       avgRating: agg._avg.rating ? Math.round(agg._avg.rating * 10) / 10 : 0,

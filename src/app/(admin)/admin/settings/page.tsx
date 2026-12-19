@@ -176,6 +176,34 @@ export default function SettingsPage() {
         <Card>
           <CardHeader>
             <div className="flex items-center gap-2">
+              <SlidersHorizontal className="h-5 w-5 text-blue-600" />
+              <CardTitle>Período de teste dos fornecedores</CardTitle>
+            </div>
+            <CardDescription>
+              Todo fornecedor novo ganha este teste com os recursos do plano escolhido. No fim, a conta volta sozinha ao plano Gratuito (sem cobrança). Limites e preços de cada plano ficam em{" "}
+              <Link href="/admin/plans" className="text-blue-600 underline">Planos</Link>.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <div className="grid gap-4 md:grid-cols-2">
+              <Field label="Dias de teste" hint="0 desliga o teste (o fornecedor começa no Gratuito). Vale só para novos cadastros.">
+                <Input type="number" min={0} max={365} step={1} className="max-w-[160px]" value={form.trialDays} onChange={(e: React.ChangeEvent<HTMLInputElement>) => set("trialDays", Number(e.target.value))} />
+              </Field>
+              <Field label="Plano liberado no teste">
+                <select className="w-full rounded-md border border-gray-300 px-3 py-2" value={form.trialPlanSlug} onChange={(e) => set("trialPlanSlug", e.target.value)}>
+                  {[["basic", "Básico"], ["professional", "Profissional"], ["premium", "Premium"]].map(([v, l]) => (
+                    <option key={v} value={v}>{l}</option>
+                  ))}
+                </select>
+              </Field>
+            </div>
+            <SaveBtn section="trial" keys={["trialDays", "trialPlanSlug"]} label="Teste salvo" />
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <div className="flex items-center gap-2">
               <Lock className="h-5 w-5 text-blue-600" />
               <CardTitle>Segurança da sua conta</CardTitle>
             </div>

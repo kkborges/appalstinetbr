@@ -1,6 +1,6 @@
 "use client";
 
-import { ReactNode } from "react";
+import { ReactNode, useEffect, useState } from "react";
 import { NotificationBell } from "@/components/notifications";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -13,7 +13,8 @@ import {
   Megaphone,
   Settings,
   LogOut,
-  Store
+  Store,
+  Gem
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { appSignOut } from "@/components/pwa/pwa-provider";
@@ -24,8 +25,34 @@ const menuItems = [
   { href: "/provider/orders", label: "Pedidos", icon: ShoppingBag },
   { href: "/provider/users", label: "Usuários", icon: Users },
   { href: "/provider/campaigns", label: "Campanhas", icon: Megaphone },
+  { href: "/provider/plan", label: "Meu plano", icon: Gem },
   { href: "/provider/settings", label: "Configurações", icon: Settings },
 ];
+
+function PlanBanner() {
+  const pathname = usePathname();
+  const [info, setInfo] = useState<{ status: string; daysLeft: number | null } | null>(null);
+  useEffect(() => {
+    fetch("/api/provider/plan")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => d && setInfo({ status: d.current.status, daysLeft: d.current.trialDaysLeft }))
+      .catch(() => {});
+  }, [pathname]);
+  if (!info || pathname === "/provider/plan") return null;
+  const msg =
+    info.status === "TRIAL" && info.daysLeft !== null && info.daysLeft <= 14
+      ? `Seu teste grátis termina em ${info.daysLeft} dia(s). Escolha um plano para manter os recursos.`
+      : info.status === "SUSPENDED"
+      ? "Não conseguimos cobrar a sua assinatura. Atualize a forma de pagamento."
+      : null;
+  if (!msg) return null;
+  return (
+    <div role="status" className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-200 bg-amber-50 px-6 py-2 text-sm text-amber-900">
+      <span>{msg}</span>
+      <Link href="/provider/plan" className="font-medium underline">Ver planos</Link>
+    </div>
+  );
+}
 
 export default function ProviderLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname();
@@ -91,6 +118,7 @@ export default function ProviderLayout({ children }: { children: ReactNode }) {
 
       {/* Main Content */}
       <main className="flex-1 overflow-auto">
+        <PlanBanner />
         {children}
       </main>
     </div>

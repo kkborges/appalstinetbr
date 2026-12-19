@@ -24,7 +24,7 @@ interface Provider {
   createdAt: string;
   user: { id: string; name: string; email: string; isActive: boolean };
   categories: { category: { id: string; name: string; icon: string | null } }[];
-  subscription: { plan: { name: string } } | null;
+  subscription: { status: string; endDate: string | null; plan: { name: string; slug: string } } | null;
   _count: { products: number; orders: number; reviews: number };
 }
 
@@ -45,6 +45,31 @@ export default function ProvidersPage() {
   const [filterStatus, setFilterStatus] = useState<Status | "all">("all");
   const [selected, setSelected] = useState<Provider | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [plans, setPlans] = useState<{ slug: string; name: string; price: number }[]>([]);
+  const [planSlug, setPlanSlug] = useState("free");
+  const [trialDays, setTrialDays] = useState(0);
+  const [savingPlan, setSavingPlan] = useState(false);
+  useEffect(() => {
+    if (!selected) return;
+    setPlanSlug(selected.subscription?.plan.slug ?? "free");
+    setTrialDays(0);
+    if (plans.length === 0) api<{ plans: { slug: string; name: string; price: number }[] }>("/api/admin/plans").then((d) => setPlans(d.plans)).catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selected]);
+  const assignPlan = async () => {
+    if (!selected) return;
+    setSavingPlan(true);
+    try {
+      await api(`/api/admin/providers/${selected.id}/subscription`, { method: "PUT", body: { planSlug, trialDays } });
+      toast({ title: "Plano atualizado" });
+      setSelected(null);
+      await load();
+    } catch (e) {
+      toast({ title: "Não foi possível alterar o plano", description: (e as Error).message, variant: "destructive" });
+    } finally {
+      setSavingPlan(false);
+    }
+  };
 
   const load = useCallback(async () => {
     try {
@@ -250,7 +275,7 @@ export default function ProvidersPage() {
                 ["Documento", selected.document],
                 ["Responsável", `${selected.user.name} (${selected.user.email})`],
                 ["Telefone", selected.phone],
-                ["Plano", selected.subscription?.plan.name ?? "Sem plano"],
+                ["Plano", selected.subscription ? `${selected.subscription.plan.name}${selected.subscription.status === "TRIAL" ? ` (teste até ${selected.subscription.endDate ? new Date(selected.subscription.endDate).toLocaleDateString("pt-BR") : "—"})` : ""}` : "Sem plano"],
                 ["Endereço", `${selected.street}, ${selected.number} — ${selected.city}/${selected.state}`],
                 ["Cadastro", new Date(selected.createdAt).toLocaleDateString("pt-BR", { timeZone: "UTC" })],
               ].map(([k, v]) => (
@@ -271,6 +296,21 @@ export default function ProvidersPage() {
                   <div className="text-2xl font-bold text-gray-900">{v}</div>
                 </div>
               ))}
+            </div>
+            <div className="space-y-2 rounded-lg border p-3">
+              <div className="font-medium text-gray-700">Alterar plano (venda direta, cortesia ou extensão de teste)</div>
+              <div className="flex flex-wrap items-end gap-2">
+                <select aria-label="Plano" className="rounded-md border border-gray-300 px-3 py-2" value={planSlug} onChange={(e) => setPlanSlug(e.target.value)}>
+                  {plans.map((p) => (
+                    <option key={p.slug} value={p.slug}>{p.name} — R$ {p.price.toFixed(2).replace(".", ",")}</option>
+                  ))}
+                </select>
+                <label className="text-xs text-gray-600">
+                  Dias de teste (0 = sem prazo)
+                  <Input type="number" min={0} max={365} className="mt-1 w-28" value={trialDays} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setTrialDays(Number(e.target.value))} />
+                </label>
+                <Button disabled={savingPlan} onClick={assignPlan}>{savingPlan ? "Salvando…" : "Aplicar"}</Button>
+              </div>
             </div>
             <div className="flex justify-end">
               <Button variant="outline" onClick={() => setSelected(null)}>

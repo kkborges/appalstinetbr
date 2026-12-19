@@ -9,6 +9,7 @@ import { rateLimit, tooManyRequests } from "@/lib/rate-limit";
 import { phoneSchema, cepSchema, ufSchema, emptyToUndefined } from "@/lib/br";
 import { notify, providerUserIds } from "@/lib/notify";
 import { onlinePaymentsEnabled } from "@/lib/stripe";
+import { getPlanState } from "@/lib/plans";
 
 const orderSchema = z.object({
   providerId: z.string().min(1),
@@ -61,6 +62,8 @@ export async function POST(request: Request) {
         select: { id: true, acceptedPayments: true, stripeOnboarded: true, user: { select: { isActive: true } } },
       });
       if (!provider || !provider.user.isActive) throw new OrderError("Fornecedor indisponível", 404);
+      const planState = await getPlanState(provider.id);
+      if (!planState.plan.hasEcommerce) throw new OrderError("Este fornecedor ainda não recebe pedidos pelo app. Fale direto com ele pelo telefone ou WhatsApp.", 409);
       if (data.paymentMethod === "ONLINE" && (!onlineOn || !provider.stripeOnboarded)) throw new OrderError("O pagamento online não está disponível para este fornecedor", 400);
       if (!provider.acceptedPayments.includes(data.paymentMethod)) {
         throw new OrderError("Este fornecedor não aceita a forma de pagamento escolhida", 400);

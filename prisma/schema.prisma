@@ -560,6 +560,7 @@ model Subscription {
 
   // Payment gateway
   subscriptionId  String?            // Gateway subscription ID
+  stripeCustomerId String?           // Cliente no Stripe (portal de cobrança)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

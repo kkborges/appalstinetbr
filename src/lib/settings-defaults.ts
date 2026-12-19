@@ -7,6 +7,8 @@ export const settingsSchema = z.object({
   supportPhone: z.string().trim().max(30),
   allowRegistration: z.boolean(),
   ordersEnabled: z.boolean(),
+  trialDays: z.number().int("Informe um número inteiro de dias").min(0, "Mínimo: 0 (sem teste)").max(365, "Máximo: 365 dias"),
+  trialPlanSlug: z.string().trim().min(1).max(40),
   defaultSearchRadiusKm: z.number().int("O raio deve ser um número inteiro").min(1, "Raio mínimo: 1 km").max(50, "Raio máximo: 50 km"),
 });
 
@@ -18,5 +20,7 @@ export const DEFAULT_SETTINGS: Settings = {
   supportPhone: "",
   allowRegistration: true,
   ordersEnabled: true,
+  trialDays: 60,
+  trialPlanSlug: "professional",
   defaultSearchRadiusKm: 2,
 };

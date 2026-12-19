@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { markOrderPaid } from "@/lib/payments";
+import { downgradeToFree } from "@/lib/plans";
+import { notify, providerUserIds } from "@/lib/notify";
 import { getStripeConfig, stripeCall, verifyStripeSignature } from "@/lib/stripe";
 
 // Webhook do Stripe. NUNCA processa sem assinatura válida.
@@ -20,7 +22,17 @@ export async function POST(request: Request) {
   const obj = event?.data?.object ?? {};
   const orderId: string | undefined = obj.client_reference_id || obj.metadata?.orderId;
 
-  if (orderId && typeof obj.id === "string") {
+  // ---- Assinaturas dos fornecedores (planos) ----
+  if (event.type === "checkout.session.completed" && obj.mode === "subscription" && obj.metadata?.kind === "subscription") {
+    await onSubscriptionCheckout(obj);
+    return NextResponse.json({ received: true });
+  }
+  if (event.type === "customer.subscription.updated" || event.type === "customer.subscription.deleted" || event.type === "invoice.payment_failed") {
+    await onSubscriptionChange(event.type, obj);
+    return NextResponse.json({ received: true });
+  }
+
+  if (event.type.startsWith("checkout.session.") && obj.mode !== "subscription" && orderId && typeof obj.id === "string") {
     switch (event.type) {
       case "checkout.session.completed":
       case "checkout.session.async_payment_succeeded":
@@ -46,4 +58,60 @@ export async function POST(request: Request) {
     }
   }
   return NextResponse.json({ received: true });
+}
+
+const MONTH = 30 * 86_400_000;
+
+/** Pagou a primeira cobrança do plano: ativa a assinatura. Idempotente. */
+async function onSubscriptionCheckout(obj: any) {
+  const providerId: string | undefined = obj.metadata?.providerId;
+  const planSlug: string | undefined = obj.metadata?.planSlug;
+  if (!providerId || !planSlug || obj.payment_status === "unpaid") return;
+  const plan = await prisma.plan.findUnique({ where: { slug: planSlug } });
+  const sub = await prisma.subscription.findUnique({ where: { providerId } });
+  if (!plan || !sub) return;
+  const now = new Date();
+  await prisma.subscription.update({
+    where: { providerId },
+    data: {
+      planId: plan.id,
+      status: "ACTIVE",
+      startDate: sub.subscriptionId === obj.subscription ? sub.startDate : now,
+      endDate: null,
+      nextBillingDate: new Date(now.getTime() + MONTH),
+      subscriptionId: typeof obj.subscription === "string" ? obj.subscription : null,
+      stripeCustomerId: typeof obj.customer === "string" ? obj.customer : sub.stripeCustomerId,
+      cancelledAt: null,
+    },
+  });
+  if (sub.subscriptionId !== obj.subscription) {
+    void notify(await providerUserIds(providerId), "system", `Plano ${plan.name} ativado`, "Obrigado! Os recursos do seu plano já estão liberados.", "/provider/plan");
+  }
+}
+
+/** Renovação, falha de pagamento ou cancelamento vindos do Stripe. */
+async function onSubscriptionChange(type: string, obj: any) {
+  const stripeSubId: string | undefined = type === "invoice.payment_failed" ? obj.subscription : obj.id;
+  if (!stripeSubId) return;
+  const sub = await prisma.subscription.findFirst({ where: { subscriptionId: stripeSubId } });
+  if (!sub) return;
+  if (type === "customer.subscription.deleted" || obj.status === "canceled") {
+    await downgradeToFree(sub.providerId, "cancelled");
+    return;
+  }
+  if (type === "invoice.payment_failed") {
+    await prisma.subscription.update({ where: { id: sub.id }, data: { status: "SUSPENDED" } });
+    void notify(await providerUserIds(sub.providerId), "system", "Não conseguimos cobrar sua assinatura", "Atualize a forma de pagamento em “Meu plano › Gerenciar assinatura” para não perder os recursos do plano.", "/provider/plan");
+    return;
+  }
+  // updated: acompanha renovação e pagamento regularizado
+  const periodEnd = typeof obj.current_period_end === "number" ? new Date(obj.current_period_end * 1000) : sub.nextBillingDate;
+  await prisma.subscription.update({
+    where: { id: sub.id },
+    data: {
+      nextBillingDate: periodEnd,
+      status: obj.status === "active" || obj.status === "trialing" ? "ACTIVE" : obj.status === "past_due" || obj.status === "unpaid" ? "SUSPENDED" : sub.status,
+      cancelledAt: obj.cancel_at_period_end ? sub.cancelledAt ?? new Date() : null,
+    },
+  });
 }

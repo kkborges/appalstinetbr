@@ -212,3 +212,10 @@ SMTP (e-mail), gateway de pagamento e Cloudinary são cadastrados pela tela **Ad
 - **Offline:** páginas já visitadas abrem sem internet. O **fiscal** pode registrar vistorias sem conexão: foto, GPS e horário ficam guardados no aparelho (IndexedDB) e são enviados sozinhos quando a internet volta. Ao sair da conta, dados em cache do usuário são apagados; vistorias ainda não enviadas ficam guardadas.
 - **Push:** Web Push com chaves VAPID geradas automaticamente na primeira vez (a privada fica criptografada no banco). Cada usuário ativa em "sino › engrenagem › Ativar neste aparelho". Exige HTTPS.
 - **Login social (Google/Facebook):** configurar em Admin › Integrações. Só CLIENT e FISCAL entram por rede social; ADMIN e FORNECEDOR continuam com e-mail e senha. **Instagram não é suportado:** a Meta encerrou a API de login do Instagram para apps de consumidores.
+
+## Planos, período de teste e assinatura
+
+- **Teste:** todo fornecedor novo ganha N dias (padrão 60) com os recursos de um plano (padrão Profissional), sem cartão. No fim a conta volta sozinha ao **Gratuito**. Configure em Admin › Configurações › "Período de teste". Fornecedores já cadastrados sem assinatura ganham o teste no primeiro acesso.
+- **Limites** (Admin › Planos): produtos, fotos por produto, destaques, campanhas por mês e **receber pedidos pelo app** são aplicados de verdade. Fornecedor sem "pedidos pelo app" aparece no mapa com telefone/WhatsApp, mas o cliente não consegue pedir.
+- **Rotina:** o servidor encerra testes vencidos e avisa 7 e 1 dia antes (a cada 6 horas, dentro do próprio app; com várias instâncias, cada uma roda e a operação é idempotente).
+- **Cobrança da assinatura (Stripe):** o fornecedor assina em Meu plano; o dinheiro vai para a **conta Stripe da plataforma**. Usa o mesmo webhook dos pedidos; adicione os eventos `customer.subscription.updated`, `customer.subscription.deleted` e `invoice.payment_failed`. Para trocar de plano, o fornecedor cancela em "Gerenciar assinatura" e assina o novo. Sem Stripe, o admin atribui planos manualmente em Admin › Fornecedores › Detalhes.

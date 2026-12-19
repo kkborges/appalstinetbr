@@ -7,6 +7,7 @@ import { isUniqueViolation } from "@/lib/api-auth";
 import { getSettings } from "@/lib/settings";
 import { clientIp, rateLimit, tooManyRequests } from "@/lib/rate-limit";
 import { phoneSchema, cepSchema, ufSchema, emptyToUndefined } from "@/lib/br";
+import { startInitialSubscription } from "@/lib/plans";
 
 const schema = z.object({
   // acesso
@@ -75,6 +76,7 @@ export async function POST(request: Request) {
         select: { id: true, tradeName: true, legalName: true, isVerified: true },
       });
     });
+    await startInitialSubscription(provider.id).catch((e) => console.error("subscription init error:", e));
     return NextResponse.json({ provider }, { status: 201 });
   } catch (error) {
     if (isUniqueViolation(error)) {

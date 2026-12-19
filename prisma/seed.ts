@@ -77,12 +77,13 @@ async function main() {
   console.log(`✅ Demo provider created: ${demoProvider.tradeName}`);
 
   // Create subscription for demo provider
-  if (freePlan) {
+  const demoPlan = (await prisma.plan.findUnique({ where: { slug: "professional" } })) ?? freePlan;
+  if (freePlan && demoPlan) {
     await prisma.subscription.create({
       data: {
         providerId: demoProvider.id,
-        planId: freePlan.id,
-        status: "ACTIVE",
+        planId: demoPlan.id,
+        status: "ACTIVE", // demo: Profissional (recebe pedidos) para os testes manuais
         startDate: new Date(),
         nextBillingDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
       },
