@@ -33,7 +33,7 @@ export const SERVICES: ServiceDef[] = [
   {
     key: "payment",
     title: "Gateway de pagamento",
-    description: "Credenciais do provedor de pagamento online. Guarde aqui as chaves; o checkout online usa estas credenciais.",
+    description: "Pagamento online com o Stripe (cartão e PIX, conforme habilitado na sua conta). Com a chave secreta salva, a opção \"Pagar online\" fica disponível para os fornecedores que a ativarem.",
     fields: [
       {
         name: "provider",
@@ -41,7 +41,6 @@ export const SERVICES: ServiceDef[] = [
         type: "select",
         options: [
           { value: "none", label: "Nenhum (pagamento direto com o fornecedor)" },
-          { value: "mercadopago", label: "Mercado Pago" },
           { value: "stripe", label: "Stripe" },
         ],
       },
@@ -54,9 +53,9 @@ export const SERVICES: ServiceDef[] = [
           { value: "production", label: "Produção" },
         ],
       },
-      { name: "publicKey", label: "Chave pública", type: "text", placeholder: "pk_… / APP_USR-…" },
-      { name: "accessToken", label: "Chave secreta / Access Token", type: "password", secret: true },
-      { name: "webhookSecret", label: "Segredo do webhook (opcional)", type: "password", secret: true },
+      { name: "publicKey", label: "Chave publicável (pk_…)", type: "text", placeholder: "pk_test_… ou pk_live_…" },
+      { name: "accessToken", label: "Chave secreta (sk_… ou rk_…)", type: "password", secret: true, hint: "Stripe › Desenvolvedores › Chaves de API" },
+      { name: "webhookSecret", label: "Segredo de assinatura do webhook (whsec_…)", type: "password", secret: true, hint: "Obrigatório para confirmar pagamentos automaticamente" },
     ],
   },
   {
@@ -85,7 +84,7 @@ export const CONFIG_SCHEMAS = {
     fromEmail: optStr(255).refine((v) => v === "" || z.string().email().safeParse(v).success, "E-mail do remetente inválido"),
   }),
   payment: z.object({
-    provider: z.enum(["none", "mercadopago", "stripe"]).default("none"),
+    provider: z.enum(["none", "stripe"]).default("none"),
     mode: z.enum(["sandbox", "production"]).default("sandbox"),
     publicKey: optStr(300),
   }),

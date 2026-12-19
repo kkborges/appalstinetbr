@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { onlinePaymentsEnabled } from "@/lib/stripe";
 
 // Página pública do fornecedor: somente campos seguros (sem documento, email ou userId)
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -48,6 +49,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     },
   });
   if (!provider) return NextResponse.json({ error: "Fornecedor não encontrado" }, { status: 404 });
+  const onlineOn = await onlinePaymentsEnabled();
 
   const agg = await prisma.review.aggregate({
     where: { providerId: id, isApproved: true },
@@ -58,6 +60,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   return NextResponse.json({
     provider: {
       ...provider,
+      acceptedPayments: onlineOn ? provider.acceptedPayments : provider.acceptedPayments.filter((m) => m !== "ONLINE"),
       products: provider.products.map((p) => ({ ...p, price: Number(p.price) })),
       avgRating: agg._avg.rating ? Math.round(agg._avg.rating * 10) / 10 : 0,
       reviewsCount: agg._count.rating,

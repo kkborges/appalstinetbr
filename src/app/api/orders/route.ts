@@ -8,6 +8,7 @@ import { getSettings } from "@/lib/settings";
 import { rateLimit, tooManyRequests } from "@/lib/rate-limit";
 import { phoneSchema, cepSchema, ufSchema, emptyToUndefined } from "@/lib/br";
 import { notify, providerUserIds } from "@/lib/notify";
+import { onlinePaymentsEnabled } from "@/lib/stripe";
 
 const orderSchema = z.object({
   providerId: z.string().min(1),
@@ -15,7 +16,7 @@ const orderSchema = z.object({
   items: z
     .array(z.object({ productId: z.string().min(1), quantity: z.number().int().min(1).max(99) }))
     .min(1, "O pedido precisa ter ao menos um item"),
-  paymentMethod: z.enum(["CREDIT_CARD", "DEBIT_CARD", "PIX", "CASH_ON_DELIVERY"]),
+  paymentMethod: z.enum(["CREDIT_CARD", "DEBIT_CARD", "PIX", "CASH_ON_DELIVERY", "ONLINE"]),
   deliveryAddress: z.object({
     street: z.string().trim().min(2, "Informe a rua"),
     number: z.string().trim().min(1, "Informe o número"),
@@ -53,12 +54,14 @@ export async function POST(request: Request) {
     const wanted = new Map<string, number>();
     for (const i of data.items) wanted.set(i.productId, (wanted.get(i.productId) ?? 0) + i.quantity);
 
+    const onlineOn = await onlinePaymentsEnabled();
     const order = await prisma.$transaction(async (tx) => {
       const provider = await tx.provider.findUnique({
         where: { id: data.providerId },
         select: { id: true, acceptedPayments: true, user: { select: { isActive: true } } },
       });
       if (!provider || !provider.user.isActive) throw new OrderError("Fornecedor indisponível", 404);
+      if (data.paymentMethod === "ONLINE" && !onlineOn) throw new OrderError("O pagamento online não está disponível no momento", 400);
       if (!provider.acceptedPayments.includes(data.paymentMethod)) {
         throw new OrderError("Este fornecedor não aceita a forma de pagamento escolhida", 400);
       }

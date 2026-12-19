@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { z } from "zod";
 import { requireProvider } from "@/lib/api-auth";
 import { phoneSchema, cepSchema, ufSchema, emptyToUndefined } from "@/lib/br";
+import { onlinePaymentsEnabled } from "@/lib/stripe";
 
 export async function GET() {
   try {
@@ -36,6 +37,7 @@ export async function GET() {
     return NextResponse.json({
       provider: {
         ...provider,
+        onlinePaymentsAvailable: await onlinePaymentsEnabled(),
         avgRating: Math.round(avgRating * 10) / 10,
       },
       memberRole: ctx.memberRole,
@@ -67,7 +69,7 @@ const patchSchema = z.object({
   latitude: z.number().min(-90).max(90).optional(),
   longitude: z.number().min(-180).max(180).optional(),
   acceptedPayments: z
-    .array(z.enum(["CASH_ON_DELIVERY", "PIX", "DEBIT_CARD", "CREDIT_CARD"]))
+    .array(z.enum(["CASH_ON_DELIVERY", "PIX", "DEBIT_CARD", "CREDIT_CARD", "ONLINE"]))
     .min(1, "Aceite ao menos uma forma de pagamento")
     .transform((a) => [...new Set(a)])
     .optional(),
@@ -88,6 +90,9 @@ export async function PATCH(request: Request) {
   const parsed = patchSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {
     return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "Dados inválidos" }, { status: 400 });
+  }
+  if (parsed.data.acceptedPayments?.includes("ONLINE") && !(await onlinePaymentsEnabled())) {
+    return NextResponse.json({ error: "O pagamento online ainda não foi habilitado pelo administrador da plataforma." }, { status: 400 });
   }
   if (parsed.data.acceptedPayments?.includes("PIX") === false) parsed.data.pixKey = null;
   const provider = await prisma.provider.update({

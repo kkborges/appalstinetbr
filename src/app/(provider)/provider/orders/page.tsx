@@ -164,7 +164,7 @@ export default function ProviderOrdersPage() {
                   <div className="mb-3 flex items-center justify-between border-t pt-3">
                     <span className="text-sm text-gray-600">
                       {PAYMENT_METHOD_LABEL[o.paymentMethod]} ·{" "}
-                      <span className={o.paymentStatus === "COMPLETED" ? "font-medium text-green-700" : ""}>{o.paymentStatus === "COMPLETED" ? "pago" : "pagamento pendente"}</span>
+                      <span className={o.paymentStatus === "COMPLETED" ? "font-medium text-green-700" : ""}>{o.paymentStatus === "COMPLETED" ? "pago" : o.paymentStatus === "REFUNDED" ? "estornado" : o.paymentMethod === "ONLINE" ? "aguardando pagamento online" : "pagamento pendente"}</span>
                     </span>
                     <span className="text-lg font-bold">{brl(o.totalAmount)}</span>
                   </div>
@@ -176,7 +176,7 @@ export default function ProviderOrdersPage() {
                           {NEXT_LABEL[s] ?? ORDER_STATUS_LABEL[s]}
                         </Button>
                       ))}
-                      {o.status !== "CANCELLED" && o.paymentStatus !== "COMPLETED" && (
+                      {o.status !== "CANCELLED" && o.paymentStatus !== "COMPLETED" && o.paymentStatus !== "REFUNDED" && o.paymentMethod !== "ONLINE" && (
                         <Button size="sm" variant="outline" disabled={busyId === o.id} onClick={() => patch(o, { paymentStatus: "COMPLETED" }, "Pagamento registrado")}>
                           Registrar pagamento recebido
                         </Button>

@@ -121,6 +121,21 @@ function ServiceCard({ def, state, onSaved }: { def: ServiceDef; state: ServerSt
             <div key={f.name} className={f.type === "boolean" ? "md:col-span-2" : ""}>{input(f)}</div>
           ))}
         </div>
+        {def.key === "payment" && (
+          <div className="rounded-md border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900">
+            <p className="mb-2 font-semibold">Como ativar o pagamento online (Stripe)</p>
+            <ol className="list-decimal space-y-1 pl-5">
+              <li>No painel do Stripe, copie a <strong>chave secreta</strong> (Desenvolvedores › Chaves de API) e cole acima. Comece com uma chave de <strong>teste</strong> (sk_test_…).</li>
+              <li>
+                Em Desenvolvedores › Webhooks, crie um endpoint com este endereço:{" "}
+                <code className="select-all break-all rounded bg-white px-1 py-0.5">{typeof window !== "undefined" ? window.location.origin : ""}/api/webhooks/stripe</code>
+              </li>
+              <li>Eventos: <code>checkout.session.completed</code>, <code>checkout.session.async_payment_succeeded</code>, <code>checkout.session.async_payment_failed</code> e <code>checkout.session.expired</code>.</li>
+              <li>Copie o <strong>segredo de assinatura</strong> (whsec_…) do endpoint e cole acima. Salve e clique em “Testar”.</li>
+              <li>Cada fornecedor ativa “Pagamento online” em Configurações › Formas de pagamento. Os pagamentos caem na <strong>sua</strong> conta Stripe; o repasse aos fornecedores é feito por você.</li>
+            </ol>
+          </div>
+        )}
         <div className="flex flex-wrap items-center gap-3">
           <Button onClick={save} disabled={saving}>
             {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <KeyRound className="mr-2 h-4 w-4" />}

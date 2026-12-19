@@ -46,6 +46,7 @@ enum PaymentMethod {
   DEBIT_CARD
   PIX
   CASH_ON_DELIVERY
+  ONLINE // pago agora pelo gateway (Stripe Checkout)
 }
 
 enum SubscriptionStatus {

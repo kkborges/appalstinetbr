@@ -11,12 +11,13 @@ import { Save, Store, MapPin, Clock, CreditCard, Bell, Lock, Loader2 } from "luc
 import { PhoneInput, DocumentInput, UfInput, CepInput } from "@/components/ui/masked-inputs";
 import { NotificationPrefsForm } from "@/components/notifications";
 
-type PaymentKey = "CASH_ON_DELIVERY" | "PIX" | "DEBIT_CARD" | "CREDIT_CARD";
+type PaymentKey = "CASH_ON_DELIVERY" | "PIX" | "DEBIT_CARD" | "CREDIT_CARD" | "ONLINE";
 const PAYMENT_METHOD_NAME: Record<PaymentKey, string> = {
   CASH_ON_DELIVERY: "Dinheiro",
   PIX: "PIX",
   DEBIT_CARD: "Cartão de débito",
   CREDIT_CARD: "Cartão de crédito",
+  ONLINE: "Pagamento online no app (cartão/PIX pelo Stripe)",
 };
 type Hours = Record<string, { open: string; close: string; closed: boolean }>;
 const DAYS: [string, string][] = [
@@ -50,6 +51,7 @@ interface ProviderData {
   zipCode: string;
   businessHours: Hours | null;
   acceptedPayments?: PaymentKey[];
+  onlinePaymentsAvailable?: boolean;
   pixKey?: string | null;
 }
 
@@ -362,7 +364,7 @@ export default function SettingsPage() {
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="grid gap-2 sm:grid-cols-2">
-              {(Object.entries(PAYMENT_METHOD_NAME) as [PaymentKey, string][]).map(([k, label]) => (
+              {(Object.entries(PAYMENT_METHOD_NAME) as [PaymentKey, string][]).filter(([k]) => k !== "ONLINE" || data.onlinePaymentsAvailable || accepted.includes("ONLINE")).map(([k, label]) => (
                 <label key={k} className="flex items-center gap-2 rounded-md border p-3 text-sm">
                   <input
                     type="checkbox"

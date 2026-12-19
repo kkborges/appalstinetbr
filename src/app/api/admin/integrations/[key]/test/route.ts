@@ -3,6 +3,7 @@ import { requireRole } from "@/lib/api-auth";
 import { rateLimit, tooManyRequests } from "@/lib/rate-limit";
 import { getIntegration, getSmtp } from "@/lib/integrations";
 import { sendMail, verifySmtp } from "@/lib/mailer";
+import { getStripeConfig, stripeCall } from "@/lib/stripe";
 
 async function timedFetch(url: string, init: RequestInit) {
   const ctrl = new AbortController();
@@ -35,16 +36,14 @@ export async function POST(_req: Request, { params }: { params: Promise<{ key: s
 
     if (key === "payment") {
       const d = await getIntegration("payment");
-      const provider = d.config.provider as string;
-      const token = d.secrets.accessToken;
-      if (!provider || provider === "none") return NextResponse.json({ ok: true, message: "Nenhum gateway selecionado: o pagamento continua direto com o fornecedor." });
-      if (!token) return NextResponse.json({ ok: false, message: "Informe e salve a chave secreta / Access Token." });
-      const res =
-        provider === "mercadopago"
-          ? await timedFetch("https://api.mercadopago.com/users/me", { headers: { Authorization: `Bearer ${token}` } })
-          : await timedFetch("https://api.stripe.com/v1/balance", { headers: { Authorization: `Bearer ${token}` } });
-      if (res.ok) return NextResponse.json({ ok: true, message: "Credencial aceita pelo provedor." });
-      return NextResponse.json({ ok: false, message: res.status === 401 || res.status === 403 ? "O provedor recusou a credencial (chave inválida ou sem permissão)." : `O provedor respondeu com erro ${res.status}.` });
+      if (d.config.provider !== "stripe") return NextResponse.json({ ok: true, message: "Nenhum gateway selecionado: o pagamento continua direto com o fornecedor." });
+      const cfg = await getStripeConfig();
+      if (!cfg) return NextResponse.json({ ok: false, message: "Salve a chave secreta do Stripe primeiro." });
+      const bal = await stripeCall<{ livemode?: boolean }>(cfg, "GET", "/v1/balance");
+      const live = bal.livemode === true;
+      if ((cfg.mode === "production") !== live) return NextResponse.json({ ok: false, message: `A chave é de ${live ? "produção" : "teste"}, mas o ambiente salvo é ${cfg.mode === "production" ? "Produção" : "Teste"}. Ajuste e salve de novo.` });
+      const hook = cfg.webhookSecret ? "" : " Atenção: falta o segredo do webhook; sem ele os pagamentos não são confirmados automaticamente.";
+      return NextResponse.json({ ok: !!cfg.webhookSecret, message: `Chave aceita pelo Stripe (${live ? "produção" : "teste"}).${hook}` });
     }
 
     if (key === "storage") {

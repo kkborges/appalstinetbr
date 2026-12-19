@@ -107,7 +107,7 @@ export default function CartPage() {
     }
     setSubmitting(true);
     try {
-      const { order } = await api<{ order: { orderNumber: string } }>("/api/orders", {
+      const { order } = await api<{ order: { id: string; orderNumber: string } }>("/api/orders", {
         method: "POST",
         body: {
           providerId,
@@ -118,6 +118,15 @@ export default function CartPage() {
         },
       });
       clearCart();
+      if (payment === "ONLINE") {
+        try {
+          const { url } = await api<{ url: string }>(`/api/orders/${order.id}/pay`, { method: "POST" });
+          window.location.href = url; // página segura de pagamento do Stripe
+          return;
+        } catch (err) {
+          toast({ title: "Pedido criado, mas o pagamento não abriu", description: `${(err as Error).message} Você pode pagar em "Meus pedidos".`, variant: "destructive" });
+        }
+      }
       router.push(`/marketplace/orders?novo=${encodeURIComponent(order.orderNumber)}`);
     } catch (err) {
       toast({ title: "Não foi possível finalizar o pedido", description: (err as Error).message, variant: "destructive" });
@@ -259,7 +268,7 @@ export default function CartPage() {
                       </Field>
                       <Field label="Forma de pagamento" hint="O pagamento é feito diretamente ao fornecedor, na entrega ou retirada.">
                         <select value={payment} onChange={(e) => setPayment(e.target.value as keyof typeof PAYMENT_METHOD_LABEL)} className="w-full rounded-md border border-gray-300 px-3 py-2">
-                          {Object.entries(PAYMENT_METHOD_LABEL).filter(([k]) => !accepted || (accepted as string[]).includes(k)).map(([k, v]) => (
+                          {Object.entries(PAYMENT_METHOD_LABEL).filter(([k]) => (accepted ? (accepted as string[]).includes(k) : k !== "ONLINE")).map(([k, v]) => (
                             <option key={k} value={k}>
                               {v}
                             </option>

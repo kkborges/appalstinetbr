@@ -30,7 +30,9 @@ interface Order {
 
 function OrdersContent() {
   const { toast } = useToast();
-  const novo = useSearchParams().get("novo");
+  const sp = useSearchParams();
+  const novo = sp.get("novo");
+  const paidParam = sp.get("paid");
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
@@ -53,6 +55,28 @@ function OrdersContent() {
   useEffect(() => {
     load();
   }, [load]);
+
+  // Voltou do Stripe: confere o pagamento (o webhook costuma chegar primeiro; isto é o plano B)
+  useEffect(() => {
+    if (!paidParam) return;
+    (async () => {
+      const list = (await api<{ orders: Order[] }>("/api/orders").catch(() => ({ orders: [] as Order[] }))).orders;
+      const o = list.find((x) => x.orderNumber === paidParam && x.paymentMethod === "ONLINE");
+      if (o && o.paymentStatus !== "COMPLETED") await api(`/api/orders/${o.id}/pay/sync`, { method: "POST" }).catch(() => {});
+      await load();
+    })();
+  }, [paidParam, load]);
+
+  const payNow = async (o: Order) => {
+    setBusyId(o.id);
+    try {
+      const { url } = await api<{ url: string }>(`/api/orders/${o.id}/pay`, { method: "POST" });
+      window.location.href = url;
+    } catch (err) {
+      toast({ title: "Não foi possível abrir o pagamento", description: (err as Error).message, variant: "destructive" });
+      setBusyId(null);
+    }
+  };
 
   const cancel = async (o: Order) => {
     if (!window.confirm(`Cancelar o pedido ${o.orderNumber}?`)) return;
@@ -157,7 +181,7 @@ function OrdersContent() {
 
                   <div className="mb-3 flex items-center justify-between border-t pt-3">
                     <span className="text-sm text-gray-600">
-                      {PAYMENT_METHOD_LABEL[o.paymentMethod]} · {o.paymentStatus === "COMPLETED" ? "pago" : "pagamento pendente"}
+                      {PAYMENT_METHOD_LABEL[o.paymentMethod]} · {o.paymentStatus === "COMPLETED" ? "pago" : o.paymentStatus === "REFUNDED" ? "estornado" : "pagamento pendente"}
                     </span>
                     <span className="text-lg font-bold">{brl(o.totalAmount)}</span>
                   </div>
@@ -173,6 +197,11 @@ function OrdersContent() {
                   {o.providerNotes && <p className="mb-3 rounded bg-gray-50 p-2 text-sm text-gray-700">Recado do fornecedor: {o.providerNotes}</p>}
 
                   <div className="flex flex-wrap items-center gap-2">
+                    {o.paymentMethod === "ONLINE" && ["PENDING", "PROCESSING", "FAILED"].includes(o.paymentStatus) && o.status !== "CANCELLED" && (
+                      <Button size="sm" disabled={busyId === o.id} onClick={() => payNow(o)}>
+                        Pagar agora
+                      </Button>
+                    )}
                     {CLIENT_CANCELLABLE.includes(o.status) && (
                       <Button variant="outline" size="sm" className="text-red-600" disabled={busyId === o.id} onClick={() => cancel(o)}>
                         Cancelar pedido
