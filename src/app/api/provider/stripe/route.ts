@@ -1,3 +1,4 @@
+import { getPlanState, commissionPercentFor } from "@/lib/plans";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireProvider } from "@/lib/api-auth";
@@ -13,7 +14,7 @@ export async function GET() {
   if (ctx.error) return ctx.error;
   const cfg = await getStripeConfig();
   const p = await prisma.provider.findUnique({ where: { id: ctx.provider.id }, select: { stripeAccountId: true, stripeOnboarded: true } });
-  const base = { available: !!cfg, feePercent: cfg?.feePercent ?? 0, mode: cfg?.mode ?? null };
+  const base = { available: !!cfg, feePercent: cfg ? commissionPercentFor((await getPlanState(ctx.provider.id)).plan, cfg.feePercent) : 0, mode: cfg?.mode ?? null };
   if (!cfg || !p?.stripeAccountId) return NextResponse.json({ ...base, status: "none" }, { headers: { "Cache-Control": "no-store" } });
   try {
     const a = await stripeCall<Acct>(cfg, "GET", `/v1/accounts/${encodeURIComponent(p.stripeAccountId)}`);

@@ -13,11 +13,12 @@ import { useSiteSettings } from "@/lib/use-site-settings";
 interface Plan {
   id: string; name: string; slug: string; description: string | null; price: number;
   maxProducts: number; maxPhotosPerProduct: number; maxFeaturedProducts: number; maxCampaignsPerMonth: number;
+  maxOrdersPerMonth: number; commissionPercent: number; extraOrderFee: number;
   hasEcommerce: boolean; hasCampaigns: boolean; hasAdvancedReports: boolean; features: { features?: string[] } | null;
 }
 interface PlanData {
   current: { plan: Plan; status: "TRIAL" | "ACTIVE" | "SUSPENDED" | "FREE"; trialEndsAt: string | null; trialDaysLeft: number | null; nextBillingDate: string; hasStripeCustomer: boolean };
-  usage: { products: number; featured: number; campaigns: number };
+  usage: { products: number; featured: number; campaigns: number; orders: number };
   plans: Plan[];
   canSubscribe: boolean;
   isOwner: boolean;
@@ -93,7 +94,7 @@ function PlanContent() {
             <div className="rounded-lg bg-gray-50 p-3"><div className="text-gray-600">Produtos/serviços</div><div className="text-lg font-bold">{usage.products} <span className="text-sm font-normal text-gray-500">de {lim(cur.maxProducts)}</span></div></div>
             <div className="rounded-lg bg-gray-50 p-3"><div className="text-gray-600">Em destaque</div><div className="text-lg font-bold">{usage.featured} <span className="text-sm font-normal text-gray-500">de {cur.maxFeaturedProducts}</span></div></div>
             <div className="rounded-lg bg-gray-50 p-3"><div className="text-gray-600">Campanhas no mês</div><div className="text-lg font-bold">{usage.campaigns} <span className="text-sm font-normal text-gray-500">de {cur.hasCampaigns ? lim(cur.maxCampaignsPerMonth) : 0}</span></div></div>
-            <div className="rounded-lg bg-gray-50 p-3"><div className="text-gray-600">Receber pedidos pelo app</div><div className="text-lg font-bold">{cur.hasEcommerce ? "Sim" : "Não"}</div></div>
+            <div className="rounded-lg bg-gray-50 p-3"><div className="text-gray-600">Pedidos no mês</div><div className="text-lg font-bold">{cur.hasEcommerce ? <>{usage.orders} <span className="text-sm font-normal text-gray-500">de {lim(cur.maxOrdersPerMonth)}</span></> : "Não inclui"}</div>{cur.hasEcommerce && cur.commissionPercent > 0 && <div className="text-xs text-gray-500">Comissão online: {cur.commissionPercent}%</div>}</div>
           </div>
           {!cur.hasEcommerce && (
             <p className="flex items-start gap-2 rounded bg-amber-50 p-3 text-sm text-amber-900"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />No plano {cur.name}, os clientes veem seu telefone e WhatsApp, mas não conseguem fazer pedido pelo app.</p>
@@ -120,7 +121,8 @@ function PlanContent() {
                   <li>• {lim(pl.maxProducts)} produtos/serviços</li>
                   <li>• {lim(pl.maxPhotosPerProduct)} foto(s) por produto</li>
                   <li>• {pl.maxFeaturedProducts} em destaque</li>
-                  <li>• {pl.hasEcommerce ? "Recebe pedidos pelo app" : "Sem pedidos pelo app"}</li>
+                  <li>• {pl.hasEcommerce ? `Pedidos pelo app (${lim(pl.maxOrdersPerMonth)}/mês)` : "Sem pedidos pelo app"}</li>
+                  {pl.hasEcommerce && pl.commissionPercent > 0 && <li>• Comissão de {pl.commissionPercent}% no pagamento online</li>}
                   <li>• {pl.hasCampaigns ? `Campanhas (${lim(pl.maxCampaignsPerMonth)}/mês)` : "Sem campanhas"}</li>
                   <li>• {pl.hasAdvancedReports ? "Relatórios avançados" : "Relatórios básicos"}</li>
                 </ul>

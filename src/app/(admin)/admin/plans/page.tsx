@@ -12,6 +12,7 @@ import { api } from "@/lib/api-client";
 interface Plan {
   id: string; name: string; slug: string; description: string | null; price: number; isActive: boolean;
   maxProducts: number; maxCategories: number; maxPhotosPerProduct: number; maxFeaturedProducts: number; maxCampaignsPerMonth: number;
+  maxOrdersPerMonth: number; commissionPercent: number; extraOrderFee: number;
   hasEcommerce: boolean; hasCampaigns: boolean; hasAdvancedReports: boolean; _count: { subscriptions: number };
 }
 
@@ -64,6 +65,13 @@ function PlanCard({ plan, onSaved }: { plan: Plan; onSaved: () => void }) {
           {num("maxFeaturedProducts", "Produtos em destaque", "0 = não inclui destaques")}
           {num("maxCategories", "Categorias")}
           {num("maxCampaignsPerMonth", "Campanhas por mês")}
+          {num("maxOrdersPerMonth", "Pedidos por mês pelo app", "0 = ilimitado")}
+          <Field label="Comissão sobre pagamento online (%)" hint="Retida pela plataforma de cada pagamento online. 0 = usa a comissão global das Integrações.">
+            <Input type="number" min={0} max={50} step="0.1" value={p.commissionPercent} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setP({ ...p, commissionPercent: Number(e.target.value) })} />
+          </Field>
+          <Field label="Taxa por pedido acima do limite (R$)" hint="Cobrada só em pedido pago online. 0 = bloqueia novos pedidos ao atingir o limite.">
+            <Input type="number" min={0} step="0.01" value={p.extraOrderFee} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setP({ ...p, extraOrderFee: Number(e.target.value) })} />
+          </Field>
         </div>
         <div className="flex flex-wrap gap-6">
           {chk("hasEcommerce", "Recebe pedidos pelo app")}

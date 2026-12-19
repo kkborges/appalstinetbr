@@ -383,6 +383,7 @@ model Order {
   paymentStatus   PaymentStatus @default(PENDING)
   paymentId       String?       // Gateway payment ID
   platformFee     Decimal?      @db.Decimal(10, 2) // comissão da plataforma (pagamento online)
+  extraFee        Decimal       @default(0) @db.Decimal(10, 2) // taxa por pedido acima do limite do plano (cobrada só no pagamento online)
 
   // Delivery
   deliveryAddress Json
@@ -540,6 +541,11 @@ model Plan {
   hasCampaigns       Boolean @default(false)
   maxCampaignsPerMonth Int  @default(0)
   hasAdvancedReports Boolean @default(false)
+
+  // Pedidos pelo app: limite mensal (0 = ilimitado), comissão sobre pagamento online e taxa por pedido acima do limite (0 = bloqueia)
+  maxOrdersPerMonth  Int     @default(0)
+  commissionPercent  Decimal @default(0) @db.Decimal(5, 2)
+  extraOrderFee      Decimal @default(0) @db.Decimal(10, 2)
 
   // Status
   isActive     Boolean  @default(true)

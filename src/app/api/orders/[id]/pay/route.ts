@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireRole } from "@/lib/api-auth";
 import { rateLimit, tooManyRequests } from "@/lib/rate-limit";
+import { getPlanState, commissionPercentFor } from "@/lib/plans";
 import { feeCents, getStripeConfig, stripeCall, StripeError } from "@/lib/stripe";
 
 // Cria uma sessão do Stripe Checkout para o pedido ONLINE do próprio cliente e devolve o endereço para pagar.
@@ -48,7 +49,9 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
     form[`line_items[${i}][price_data][product_data][name]`] = it.product.name.slice(0, 120);
   });
   const totalCents = Math.round(Number(order.totalAmount) * 100);
-  const fee = feeCents(totalCents, cfg.feePercent);
+  const plan = (await getPlanState(order.providerId)).plan;
+  // Comissão do plano do fornecedor + taxa de pedido extra (se passou do limite mensal); nunca passa do total
+  const fee = Math.min(totalCents, feeCents(totalCents, commissionPercentFor(plan, cfg.feePercent)) + Math.round(Number(order.extraFee) * 100));
   if (fee > 0) form["payment_intent_data[application_fee_amount]"] = String(fee);
   try {
     const cs = await stripeCall<{ id: string; url: string }>(cfg, "POST", "/v1/checkout/sessions", form);

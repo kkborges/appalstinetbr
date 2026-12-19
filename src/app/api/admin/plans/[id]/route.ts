@@ -12,6 +12,9 @@ const schema = z
     maxCategories: int(100),
     maxPhotosPerProduct: int(100),
     maxFeaturedProducts: int(1000),
+    maxOrdersPerMonth: int(1000000),
+    commissionPercent: z.number().min(0, "Comissão não pode ser negativa").max(50, "Comissão máxima: 50%"),
+    extraOrderFee: z.number().min(0).max(1000),
     hasEcommerce: z.boolean(),
     hasCampaigns: z.boolean(),
     maxCampaignsPerMonth: int(1000),
@@ -33,5 +36,5 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     return NextResponse.json({ error: "O plano Gratuito precisa continuar ativo e sem preço." }, { status: 400 });
   }
   const updated = await prisma.plan.update({ where: { id }, data: parsed.data });
-  return NextResponse.json({ plan: { ...updated, price: Number(updated.price) } });
+  return NextResponse.json({ plan: { ...updated, price: Number(updated.price), commissionPercent: Number(updated.commissionPercent), extraOrderFee: Number(updated.extraOrderFee) } });
 }

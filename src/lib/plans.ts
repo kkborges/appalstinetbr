@@ -110,6 +110,48 @@ export async function assertCanCreateCampaign(providerId: string, plan: Plan) {
   }
 }
 
+// ---------- pedidos pelo app: limite mensal, comissão e taxa de pedido extra ----------
+function monthStart() {
+  const d = new Date();
+  d.setDate(1);
+  d.setHours(0, 0, 0, 0);
+  return d;
+}
+export async function monthlyOrderCount(providerId: string): Promise<number> {
+  return prisma.order.count({ where: { providerId, createdAt: { gte: monthStart() }, status: { not: "CANCELLED" } } });
+}
+/** Comissão (%) sobre pagamento online: a do plano; se o plano não definir, vale a global do Stripe. */
+export function commissionPercentFor(plan: Pick<Plan, "commissionPercent">, globalPercent: number): number {
+  const p = Number(plan.commissionPercent);
+  return p > 0 ? p : globalPercent;
+}
+export interface OrderQuota { used: number; limit: number; extraFee: number; overLimit: boolean; blocked: boolean }
+export async function orderQuota(providerId: string, plan: Plan): Promise<OrderQuota> {
+  const used = await monthlyOrderCount(providerId);
+  const limit = plan.maxOrdersPerMonth;
+  const extraFee = Number(plan.extraOrderFee);
+  const overLimit = limit > 0 && used >= limit;
+  return { used, limit, extraFee, overLimit, blocked: overLimit && extraFee <= 0 };
+}
+/** Avisa o fornecedor (uma vez por mês) ao chegar a 80% e a 100% do limite. */
+export async function notifyOrderUsage(providerId: string, plan: Plan, usedAfter: number): Promise<void> {
+  const limit = plan.maxOrdersPerMonth;
+  if (limit <= 0) return;
+  const level = usedAfter >= limit ? 100 : usedAfter >= Math.ceil(limit * 0.8) ? 80 : 0;
+  if (!level) return;
+  const title = level === 100 ? "Você atingiu o limite de pedidos do mês" : "Você já usou 80% dos pedidos do mês";
+  const users = await providerUserIds(providerId);
+  const already = await prisma.notification.count({ where: { userId: { in: users }, title, createdAt: { gte: monthStart() } } });
+  if (already > 0) return;
+  const extra = Number(plan.extraOrderFee);
+  const body = level === 100
+    ? extra > 0
+      ? `O plano ${plan.name} inclui ${limit} pedidos por mês. Os próximos continuam chegando, com taxa de ${extra.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })} por pedido pago online. Subir de plano sai mais barato para quem vende bastante.`
+      : `O plano ${plan.name} inclui ${limit} pedidos por mês. Novos pedidos pelo app ficam pausados até o mês seguinte. Suba de plano para continuar recebendo.`
+    : `Você usou ${usedAfter} de ${limit} pedidos do plano ${plan.name} neste mês. Veja se vale subir de plano: a comissão também fica menor.`;
+  await notify(users, "system", title, body, "/provider/plan");
+}
+
 /** Rotina periódica: encerra testes vencidos e avisa 7 e 1 dia antes. Idempotente. */
 export async function runSubscriptionMaintenance(): Promise<{ expired: number; reminded: number }> {
   let expired = 0;

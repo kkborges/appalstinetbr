@@ -107,7 +107,8 @@ export default async function ForProvidersPage({ searchParams }: { searchParams:
               <ul className="space-y-1 text-sm text-gray-700">
                 <li>• {p.maxProducts === 0 ? "Produtos ilimitados" : `${p.maxProducts} produtos/serviços`}</li>
                 <li>• {p.maxPhotosPerProduct === 0 ? "Fotos ilimitadas" : `${p.maxPhotosPerProduct} foto(s) por produto`}</li>
-                <li>• {p.hasEcommerce ? "Recebe pedidos pelo app" : "Telefone e WhatsApp no mapa"}</li>
+                <li>• {p.hasEcommerce ? (p.maxOrdersPerMonth > 0 ? `Pedidos pelo app (até ${p.maxOrdersPerMonth}/mês)` : "Pedidos ilimitados pelo app") : "Telefone e WhatsApp no mapa"}</li>
+                {p.hasEcommerce && Number(p.commissionPercent) > 0 && <li>• Comissão de {Number(p.commissionPercent).toString().replace(".", ",")}% só em pagamento online</li>}
                 {p.maxFeaturedProducts > 0 && <li>• {p.maxFeaturedProducts} produtos em destaque</li>}
                 {p.hasCampaigns && <li>• Campanhas de divulgação</li>}
                 {p.hasAdvancedReports && <li>• Relatórios avançados</li>}

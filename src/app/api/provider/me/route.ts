@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { z } from "zod";
 import { requireProvider } from "@/lib/api-auth";
 import { phoneSchema, cepSchema, ufSchema, emptyToUndefined } from "@/lib/br";
+import { getPlanState, commissionPercentFor } from "@/lib/plans";
 import { getStripeConfig, onlinePaymentsEnabled } from "@/lib/stripe";
 
 export async function GET() {
@@ -38,7 +39,7 @@ export async function GET() {
       provider: {
         ...provider,
         onlinePaymentsAvailable: await onlinePaymentsEnabled(),
-        feePercent: (await getStripeConfig())?.feePercent ?? 0,
+        feePercent: commissionPercentFor((await getPlanState(provider.id)).plan, (await getStripeConfig())?.feePercent ?? 0),
         avgRating: Math.round(avgRating * 10) / 10,
       },
       memberRole: ctx.memberRole,
