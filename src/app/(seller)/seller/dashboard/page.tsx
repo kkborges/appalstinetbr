@@ -75,6 +75,8 @@ export default function SellerDashboard() {
               <Button onClick={copy}><Copy className="mr-2 h-4 w-4" />Copiar link</Button>
               <Button variant="outline" onClick={share}><Share2 className="mr-2 h-4 w-4" />Compartilhar</Button>
               <Link href="/seller/panfleto"><Button variant="outline"><Printer className="mr-2 h-4 w-4" />Panfleto para imprimir</Button></Link>
+              <Link href="/seller/cartao"><Button variant="outline"><Printer className="mr-2 h-4 w-4" />Cartão de visita</Button></Link>
+              <Link href="/seller/folder"><Button variant="outline"><Printer className="mr-2 h-4 w-4" />Folder</Button></Link>
               <a href={d.link} target="_blank" rel="noopener noreferrer"><Button variant="outline"><UserPlus className="mr-2 h-4 w-4" />Cadastrar com o dono agora</Button></a>
             </div>
             <p className="text-xs text-gray-600">“Cadastrar com o dono agora”: abra no seu celular, entregue ao dono do negócio e ajude a preencher. O cadastro fica ligado a você.</p>
