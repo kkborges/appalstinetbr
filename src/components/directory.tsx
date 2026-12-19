@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Logo } from "@/components/brand/logo";
 import { BadgeCheck, MapPin, Store } from "lucide-react";
 import { slugify, type DirProvider } from "@/lib/seo";
 
@@ -7,7 +8,7 @@ export function DirShell({ title, intro, crumbs, children }: { title: string; in
     <div className="min-h-screen bg-gray-50">
       <header className="border-b bg-white">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3">
-          <Link href="/" className="flex items-center gap-2 font-bold"><Store className="h-5 w-5 text-purple-600" />Início</Link>
+          <Link href="/" className="flex items-center gap-2 font-bold"><Logo className="h-8 w-auto" /><span className="sr-only">Início</span></Link>
           <div className="flex gap-3 text-sm">
             <Link href="/marketplace" className="text-gray-700 hover:underline">Buscar perto de mim</Link>
             <Link href="/para-fornecedores" className="font-medium text-purple-700 hover:underline">Cadastrar meu negócio</Link>

@@ -6,16 +6,16 @@ import { PwaProvider } from "@/components/pwa/pwa-provider";
 
 export const metadata: Metadata = {
   metadataBase: new URL((process.env.NEXTAUTH_URL || "http://localhost:3000").replace(/\/$/, "")),
-  title: "Location Marketplace - Encontre fornecedores e serviços próximos",
-  openGraph: { type: "website", locale: "pt_BR", siteName: "Marketplace" },
+  title: "SOServices Marketplace - Encontre fornecedores e serviços próximos",
+  openGraph: { type: "website", locale: "pt_BR", siteName: "SOServices Marketplace", images: [{ url: "/brand/og-image.png", width: 1200, height: 630 }] },
   description: "Marketplace baseado em geolocalização que conecta você a fornecedores e prestadores de serviços na sua região.",
   keywords: ["marketplace", "localização", "fornecedores", "serviços", "geolocalização"],
   appleWebApp: { capable: true, title: "Marketplace", statusBarStyle: "default" },
-  icons: { apple: "/pwa-icon/180" },
+  icons: { icon: [{ url: "/brand/favicon.ico" }, { url: "/brand/favicon-32.png", sizes: "32x32", type: "image/png" }], apple: "/brand/apple-touch-icon.png" },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#7c3aed",
+  themeColor: "#222E42",
   width: "device-width",
   initialScale: 1,
 };

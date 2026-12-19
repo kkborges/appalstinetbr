@@ -1,5 +1,6 @@
 "use client";
 
+import { Logo } from "@/components/brand/logo";
 import { ReactNode, useEffect, useState } from "react";
 import { NotificationBell } from "@/components/notifications";
 import Link from "next/link";
@@ -67,7 +68,7 @@ export default function ProviderLayout({ children }: { children: ReactNode }) {
         {/* Logo */}
         <div className="p-6 border-b">
           <Link href="/provider/dashboard" className="flex items-center gap-2">
-            <Store className="h-8 w-8 text-blue-600" />
+            <Logo variant="marca" className="h-9 w-auto" />
             <div>
               <h1 className="text-xl font-bold text-gray-900">Fornecedor</h1>
               <p className="text-xs text-gray-500">Painel de Controle</p>

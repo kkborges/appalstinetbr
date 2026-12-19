@@ -21,7 +21,7 @@ export const settingsSchema = z.object({
 export type Settings = z.infer<typeof settingsSchema>;
 
 export const DEFAULT_SETTINGS: Settings = {
-  siteName: "Location Marketplace",
+  siteName: "SOServices Marketplace",
   supportEmail: "",
   supportPhone: "",
   launchCity: "Curitiba",

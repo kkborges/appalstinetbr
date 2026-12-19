@@ -1,5 +1,6 @@
 "use client";
 
+import { Logo } from "@/components/brand/logo";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -115,6 +116,7 @@ export default function RegisterProviderPage() {
         <form onSubmit={submit} className="space-y-6">
           <Card>
             <CardHeader>
+              <Logo className="mx-auto mb-2 h-12 w-auto" />
               <CardTitle>1. Seu acesso</CardTitle>
               <CardDescription>Dados do responsável pela conta</CardDescription>
             </CardHeader>

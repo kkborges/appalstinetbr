@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Logo } from "@/components/brand/logo";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { getSettings } from "@/lib/settings";
@@ -47,7 +48,7 @@ export default async function ForProvidersPage({ searchParams }: { searchParams:
     <div className="min-h-screen bg-white text-gray-900">
       <header className="border-b bg-white">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3">
-          <Link href="/" className="text-lg font-bold">{s.siteName}</Link>
+          <Link href="/" className="flex items-center"><Logo className="h-9 w-auto" /><span className="sr-only">{s.siteName}</span></Link>
           <div className="flex items-center gap-3 text-sm">
             <Link href="/auth/login" className="text-gray-700 hover:underline">Entrar</Link>
             <Link href={cta} className="rounded-lg bg-purple-600 px-4 py-2 font-medium text-white hover:bg-purple-700">Cadastrar meu negócio</Link>

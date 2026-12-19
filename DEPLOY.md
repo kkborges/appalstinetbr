@@ -235,3 +235,6 @@ SMTP (e-mail), gateway de pagamento e Cloudinary são cadastrados pela tela **Ad
 - **Google:** `/sitemap.xml` e `/robots.txt` são gerados sozinhos. Depois do deploy, cadastre o domínio no Google Search Console (propriedade de prefixo de URL) e envie o sitemap.
 - **Impressos:** fornecedor: Divulgar › cartaz com QR (A4); vendedor: Panfleto para imprimir (A5, com o QR do vendedor). Use "Salvar em PDF" para levar à gráfica.
 - As configurações públicas (`/api/settings/public`) não incluem condições comerciais (comissões, plano do teste).
+
+## Identidade visual
+Logomarca "SOServices Marketplace" em `public/brand/` (SVG/PNG, ícones PWA, favicon, OG image). Componente: `src/components/brand/logo.tsx`. Cores: azul-marinho `#222E42`, rosa `#EC2354`. O kit completo (impressão, redes sociais) é entregue à parte.

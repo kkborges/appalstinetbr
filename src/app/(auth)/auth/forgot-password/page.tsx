@@ -1,5 +1,6 @@
 "use client";
 
+import { Logo } from "@/components/brand/logo";
 import { useState } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
@@ -32,6 +33,7 @@ export default function ForgotPasswordPage() {
     <div className="flex min-h-screen items-center justify-center bg-gray-50 px-4">
       <Card className="w-full max-w-md">
         <CardHeader>
+          <Logo className="mx-auto mb-2 h-12 w-auto" />
           <CardTitle>Esqueci minha senha</CardTitle>
           <CardDescription>Informe o e-mail da sua conta. Enviaremos um link para criar uma nova senha.</CardDescription>
         </CardHeader>

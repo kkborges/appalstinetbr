@@ -1,12 +1,12 @@
 /* Service worker do marketplace: abre sem internet, guarda dados públicos e recebe push. */
-const V = "v3";
+const V = "v4";
 const STATIC = `static-${V}`;
 const PAGES = `pages-${V}`;
 const DATA = `data-${V}`;
 const OFFLINE_URL = "/offline.html";
 
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(STATIC).then((c) => c.addAll([OFFLINE_URL, "/pwa-icon/192"])).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(STATIC).then((c) => c.addAll([OFFLINE_URL, "/brand/icon-192.png", "/brand/marketplace-horizontal-color.svg"])).then(() => self.skipWaiting()));
 });
 
 self.addEventListener("activate", (e) => {
@@ -50,7 +50,7 @@ self.addEventListener("fetch", (e) => {
   if (url.origin !== self.location.origin) return;
   const p = url.pathname;
 
-  if (p.startsWith("/_next/static/") || p.startsWith("/api/uploads/") || p.startsWith("/pwa-icon/")) {
+  if (p.startsWith("/_next/static/") || p.startsWith("/api/uploads/") || p.startsWith("/brand/")) {
     e.respondWith(cacheFirst(req, STATIC));
     return;
   }
@@ -86,8 +86,8 @@ self.addEventListener("push", (e) => {
   e.waitUntil(
     self.registration.showNotification(data.title || "Marketplace", {
       body: data.body || "",
-      icon: "/pwa-icon/192",
-      badge: "/pwa-icon/192",
+      icon: "/brand/icon-192.png",
+      badge: "/brand/badge-96.png",
       data: { url: data.url || "/" },
     })
   );

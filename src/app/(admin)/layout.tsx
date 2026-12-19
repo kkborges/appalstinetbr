@@ -1,5 +1,6 @@
 "use client";
 
+import { Logo } from "@/components/brand/logo";
 import { ReactNode } from "react";
 import { NotificationBell } from "@/components/notifications";
 import Link from "next/link";
@@ -47,7 +48,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
         {/* Logo/Header */}
         <div className="p-6 border-b">
           <div className="flex items-center gap-2">
-            <ShieldCheck className="h-8 w-8 text-red-600" />
+            <Logo variant="marca" className="h-9 w-auto" />
             <div>
               <h1 className="text-xl font-bold text-gray-900">{isFiscal ? "Fiscal" : "Admin Panel"}</h1>
               <p className="text-xs text-gray-500">{isFiscal ? "Vistorias em campo" : "Painel Administrativo"}</p>

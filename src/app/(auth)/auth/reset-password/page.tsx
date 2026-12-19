@@ -1,5 +1,6 @@
 "use client";
 
+import { Logo } from "@/components/brand/logo";
 import { Suspense, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -61,6 +62,7 @@ export default function ResetPasswordPage() {
     <div className="flex min-h-screen items-center justify-center bg-gray-50 px-4">
       <Card className="w-full max-w-md">
         <CardHeader>
+          <Logo className="mx-auto mb-2 h-12 w-auto" />
           <CardTitle>Criar nova senha</CardTitle>
           <CardDescription>Escolha uma senha nova para a sua conta.</CardDescription>
         </CardHeader>

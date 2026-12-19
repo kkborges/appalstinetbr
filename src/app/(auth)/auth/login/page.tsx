@@ -1,5 +1,6 @@
 "use client";
 
+import { Logo } from "@/components/brand/logo";
 import { useEffect, useState } from "react";
 import { getProviders, signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
@@ -102,6 +103,7 @@ export default function LoginPage() {
     <div className="flex min-h-screen items-center justify-center bg-gray-50 px-4 py-12">
       <Card className="w-full max-w-md">
         <CardHeader className="space-y-1">
+          <Logo className="mx-auto mb-2 h-12 w-auto" />
           <CardTitle className="text-2xl font-bold">Login</CardTitle>
           <CardDescription>
             Entre com suas credenciais para acessar sua conta

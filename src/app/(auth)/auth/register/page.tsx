@@ -1,5 +1,6 @@
 "use client";
 
+import { Logo } from "@/components/brand/logo";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -74,6 +75,7 @@ export default function RegisterPage() {
     <div className="flex min-h-screen items-center justify-center bg-gray-50 px-4 py-12">
       <Card className="w-full max-w-md">
         <CardHeader className="space-y-1">
+          <Logo className="mx-auto mb-2 h-12 w-auto" />
           <CardTitle className="text-2xl font-bold">Criar Conta</CardTitle>
           <CardDescription>
             Preencha os dados abaixo para criar sua conta

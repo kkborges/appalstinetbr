@@ -1,5 +1,6 @@
 "use client";
 
+import { Logo } from "@/components/brand/logo";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api-client";
 import { PrintBar, useQr } from "@/components/print-sheet";
@@ -27,6 +28,7 @@ export default function FlyerPage() {
       </div>
       <div className="mx-auto flex aspect-[148/210] w-full max-w-[520px] flex-col justify-between rounded-xl border-4 border-purple-600 bg-white p-7 print:max-w-none print:border-0 print:p-10">
         <div>
+          <Logo className="mb-3 h-12 w-auto print:h-20" />
           {place && <p className="text-sm font-semibold uppercase tracking-wide text-purple-700 print:text-lg">{place}</p>}
           <h2 className="mt-1 text-3xl font-extrabold leading-tight text-gray-900 print:text-5xl">Seu negócio no mapa de quem mora perto de você</h2>
           <ul className="mt-4 space-y-1.5 text-gray-700 print:text-2xl print:space-y-3">

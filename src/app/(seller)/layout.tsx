@@ -3,7 +3,8 @@
 import { ReactNode } from "react";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
-import { LogOut, Handshake } from "lucide-react";
+import { LogOut } from "lucide-react";
+import { Logo } from "@/components/brand/logo";
 import { Button } from "@/components/ui/button";
 import { NotificationBell } from "@/components/notifications";
 import { appSignOut } from "@/components/pwa/pwa-provider";
@@ -15,7 +16,7 @@ export default function SellerLayout({ children }: { children: ReactNode }) {
       <header className="border-b bg-white print:hidden">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3">
           <Link href="/seller/dashboard" className="flex items-center gap-2 font-bold text-gray-900">
-            <Handshake className="h-6 w-6 text-orange-600" />
+            <Logo variant="marca" className="h-8 w-auto" />
             Vendedor parceiro
           </Link>
           <div className="flex items-center gap-2">

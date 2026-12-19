@@ -1,5 +1,6 @@
 "use client";
 
+import { Logo } from "@/components/brand/logo";
 import { useEffect, useState } from "react";
 import { Copy, Share2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -51,6 +52,7 @@ export default function DivulgarPage() {
       {/* Cartaz A4 */}
       <div className="mx-auto flex aspect-[210/297] w-full max-w-[560px] flex-col items-center justify-between rounded-xl border-4 border-purple-600 bg-white p-8 text-center print:max-w-none print:border-0 print:p-12">
         <div>
+          <Logo className="mx-auto mb-4 h-14 w-auto print:h-24" />
           <p className="text-sm font-semibold uppercase tracking-wide text-purple-700">Agora também pelo celular</p>
           <h2 className="mt-2 text-4xl font-extrabold leading-tight text-gray-900 print:text-6xl">{info.name}</h2>
           <p className="mt-2 text-gray-600 print:text-xl">{info.neighborhood} · {info.city}</p>

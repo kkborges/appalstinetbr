@@ -1,5 +1,6 @@
 "use client";
 
+import { Logo } from "@/components/brand/logo";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { signOut, useSession } from "next-auth/react";
@@ -23,8 +24,8 @@ export function ClientHeader() {
     <header className="border-b bg-white shadow-sm">
       <div className="container mx-auto flex items-center justify-between px-4 py-3">
         <Link href="/marketplace" className="flex items-center gap-2 text-xl font-bold text-gray-900">
-          <Store className="h-6 w-6 text-blue-600" />
-          {site.siteName}
+          <Logo className="h-9 w-auto" />
+          <span className="sr-only">{site.siteName}</span>
         </Link>
         <nav className="flex items-center gap-2">
           {role === "CLIENT" && (
