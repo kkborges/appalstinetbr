@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireRole } from "@/lib/api-auth";
 import { z } from "zod";
+import { notify, providerUserIds } from "@/lib/notify";
 
 const reviewSchema = z.object({
   orderId: z.string().min(1, "Informe o pedido que está sendo avaliado"),
@@ -41,6 +42,8 @@ export async function POST(request: Request) {
       },
       include: { client: { select: { name: true, image: true } } },
     });
+
+    void notify(await providerUserIds(order.providerId), "reviews", "Nova avaliação", `Um cliente avaliou o pedido ${order.orderNumber} com ${data.rating} estrela(s).`, "/provider/dashboard");
 
     return NextResponse.json({ review }, { status: 201 });
   } catch (error) {

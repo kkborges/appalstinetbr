@@ -3,6 +3,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { getProviderContext, requireRole } from "@/lib/api-auth";
 import { CLIENT_CANCELLABLE, PROVIDER_TRANSITIONS, ORDER_STATUS_LABEL, type OrderStatus } from "@/lib/orders";
+import { notify, providerUserIds } from "@/lib/notify";
 
 const schema = z.object({
   status: z.enum(["PENDING", "CONFIRMED", "PREPARING", "READY_FOR_PICKUP", "IN_TRANSIT", "DELIVERED", "CANCELLED"]).optional(),
@@ -14,7 +15,7 @@ const schema = z.object({
 const include = {
   items: { include: { product: { select: { id: true, name: true, images: true } } } },
   client: { select: { name: true, email: true, phone: true } },
-  provider: { select: { id: true, tradeName: true, legalName: true, phone: true, whatsapp: true } },
+  provider: { select: { id: true, tradeName: true, legalName: true, phone: true, whatsapp: true, pixKey: true } },
   review: { select: { id: true, rating: true } },
 } as const;
 
@@ -92,6 +93,14 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
         include,
       });
     });
+
+    if (status && status !== current) {
+      if (session.user.role === "CLIENT") {
+        void notify(await providerUserIds(order.providerId), "orders", "Pedido cancelado pelo cliente", `O pedido ${order.orderNumber} foi cancelado.`, "/provider/orders");
+      } else {
+        void notify([order.clientId], "orders", `Pedido ${ORDER_STATUS_LABEL[status as OrderStatus].toLowerCase()}`, `O seu pedido ${order.orderNumber} agora está: ${ORDER_STATUS_LABEL[status as OrderStatus]}.`, "/marketplace/orders");
+      }
+    }
 
     return NextResponse.json({ order: updated });
   } catch (error) {

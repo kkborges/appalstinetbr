@@ -195,3 +195,9 @@ Não existia como testar aqui, por isso **valide no seu servidor**:
 
 Banco de desenvolvimento já existente (criado com `db push`)? Marque a migração inicial como aplicada em vez
 de reaplicar: `npx prisma migrate resolve --applied 20261218000000_init`.
+
+## Uploads de imagem, avisos e app no celular
+
+- **Imagens:** sem Cloudinary configurado, as imagens (produtos e foto da vistoria) são gravadas em `UPLOAD_DIR` (no compose da API: `/home/node/uploads`, dentro do volume `appdata`) e servidas por `/api/uploads/<arquivo>`. Aceita JPG/PNG/WEBP/GIF até 5 MB; SVG é recusado. **Inclua esse volume nos seus backups** (o backup automático cobre só o banco). Com `CLOUDINARY_CLOUD_NAME` definido, o envio vai para o Cloudinary.
+- **Avisos:** ficam dentro do app (sino). Não dependem de e-mail. Recuperação de senha e avisos por e-mail exigem um servidor SMTP, ainda não integrado.
+- **Celular:** o site é um PWA instalável (Android: "Instalar app" no Chrome; iPhone: Compartilhar › Adicionar à Tela de Início).

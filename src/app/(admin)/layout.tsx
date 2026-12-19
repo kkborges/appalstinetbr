@@ -1,6 +1,7 @@
 "use client";
 
 import { ReactNode } from "react";
+import { NotificationBell } from "@/components/notifications";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSession, signOut } from "next-auth/react";
@@ -78,6 +79,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
                 {session?.user?.name?.charAt(0) || "A"}
               </span>
             </div>
+            <NotificationBell align="left" />
             <div className="flex-1 min-w-0">
               <p className="text-sm font-medium text-gray-900 truncate">
                 {session?.user?.name || "Administrador"}
@@ -88,7 +90,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
             </div>
           </div>
           <button
-            onClick={() => signOut({ callbackUrl: "/login" })}
+            onClick={() => signOut({ callbackUrl: "/auth/login" })}
             className="w-full flex items-center justify-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 rounded-lg transition-colors"
           >
             <LogOut className="h-4 w-4" />

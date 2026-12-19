@@ -23,7 +23,7 @@ interface Order {
   trackingCode: string | null;
   providerNotes: string | null;
   deliveryAddress: { street: string; number: string; complement?: string; neighborhood: string; city: string; state: string; zipCode: string };
-  provider: { id: string; tradeName: string | null; legalName: string; phone: string; whatsapp: string | null };
+  provider: { id: string; tradeName: string | null; legalName: string; phone: string; whatsapp: string | null; pixKey?: string | null };
   items: { id: string; quantity: number; unitPrice: string; subtotal: string; product: { name: string } }[];
   review: { id: string; rating: number } | null;
 }
@@ -161,6 +161,11 @@ function OrdersContent() {
                     </span>
                     <span className="text-lg font-bold">{brl(o.totalAmount)}</span>
                   </div>
+                  {o.paymentMethod === "PIX" && o.provider.pixKey && o.paymentStatus !== "COMPLETED" && o.status !== "CANCELLED" && (
+                    <p className="mb-3 rounded bg-green-50 p-2 text-sm text-green-900">
+                      Chave PIX do fornecedor: <strong className="select-all break-all">{o.provider.pixKey}</strong>
+                    </p>
+                  )}
                   <p className="mb-3 text-xs text-gray-500">
                     Entrega: {o.deliveryAddress.street}, {o.deliveryAddress.number} — {o.deliveryAddress.neighborhood}, {o.deliveryAddress.city}/{o.deliveryAddress.state}
                     {o.trackingCode && <> · Rastreio: {o.trackingCode}</>}

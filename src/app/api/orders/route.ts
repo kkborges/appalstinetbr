@@ -7,6 +7,7 @@ import { z } from "zod";
 import { getSettings } from "@/lib/settings";
 import { rateLimit, tooManyRequests } from "@/lib/rate-limit";
 import { phoneSchema, cepSchema, ufSchema, emptyToUndefined } from "@/lib/br";
+import { notify, providerUserIds } from "@/lib/notify";
 
 const orderSchema = z.object({
   providerId: z.string().min(1),
@@ -55,9 +56,12 @@ export async function POST(request: Request) {
     const order = await prisma.$transaction(async (tx) => {
       const provider = await tx.provider.findUnique({
         where: { id: data.providerId },
-        select: { id: true, user: { select: { isActive: true } } },
+        select: { id: true, acceptedPayments: true, user: { select: { isActive: true } } },
       });
       if (!provider || !provider.user.isActive) throw new OrderError("Fornecedor indisponível", 404);
+      if (!provider.acceptedPayments.includes(data.paymentMethod)) {
+        throw new OrderError("Este fornecedor não aceita a forma de pagamento escolhida", 400);
+      }
 
       const products = await tx.product.findMany({
         where: { id: { in: [...wanted.keys()] }, providerId: provider.id, isActive: true },
@@ -111,10 +115,18 @@ export async function POST(request: Request) {
         },
         include: {
           items: { include: { product: { select: { id: true, name: true, images: true } } } },
-          provider: { select: { tradeName: true, legalName: true, phone: true, whatsapp: true } },
+          provider: { select: { tradeName: true, legalName: true, phone: true, whatsapp: true, pixKey: true } },
         },
       });
     });
+
+    void notify(
+      await providerUserIds(order.providerId),
+      "orders",
+      "Novo pedido recebido",
+      `Pedido ${order.orderNumber} no valor de ${Number(order.totalAmount).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}.`,
+      "/provider/orders"
+    );
 
     return NextResponse.json({ order }, { status: 201 });
   } catch (error) {
@@ -157,7 +169,7 @@ export async function GET(request: Request) {
       include: {
         items: { include: { product: { select: { id: true, name: true, images: true } } } },
         client: { select: { name: true, email: true, phone: true } },
-        provider: { select: { id: true, tradeName: true, legalName: true, phone: true, whatsapp: true } },
+        provider: { select: { id: true, tradeName: true, legalName: true, phone: true, whatsapp: true, pixKey: true } },
         review: { select: { id: true, rating: true } },
       },
       orderBy: { createdAt: "desc" },

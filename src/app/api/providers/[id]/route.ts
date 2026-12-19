@@ -27,6 +27,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
       instagram: true,
       facebook: true,
       businessHours: true,
+      acceptedPayments: true,
       isVerified: true,
       categories: { select: { category: { select: { id: true, name: true, icon: true } } } },
       products: {

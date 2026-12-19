@@ -92,6 +92,9 @@ model User {
   isActive      Boolean   @default(true)
   image         String?
 
+  // Preferências de aviso: { orders, reviews, system } (padrão: tudo ligado)
+  notificationPrefs Json?
+
   // Geolocation - usando Unsupported para PostGIS
   latitude      Float?
   longitude     Float?
@@ -196,6 +199,10 @@ model Provider {
 
   // Business hours (JSON format)
   businessHours Json?
+
+  // Formas de pagamento aceitas (pagamento é combinado direto com o fornecedor) e chave PIX exibida ao cliente
+  acceptedPayments PaymentMethod[] @default([CASH_ON_DELIVERY, PIX, DEBIT_CARD, CREDIT_CARD])
+  pixKey           String?
 
   // Verification
   isVerified       Boolean   @default(false)

@@ -43,6 +43,7 @@ export default function CartPage() {
   const [address, setAddress] = useState(emptyAddress);
   const [payment, setPayment] = useState<keyof typeof PAYMENT_METHOD_LABEL>("CASH_ON_DELIVERY");
   const [notes, setNotes] = useState("");
+  const [accepted, setAccepted] = useState<(keyof typeof PAYMENT_METHOD_LABEL)[] | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => setMounted(true), []);
@@ -56,8 +57,11 @@ export default function CartPage() {
     (async () => {
       setChecking(true);
       try {
-        const { provider } = await api<{ provider: { products: PublicProduct[] } }>(`/api/providers/${providerId}`);
+        const { provider } = await api<{ provider: { products: PublicProduct[]; acceptedPayments?: (keyof typeof PAYMENT_METHOD_LABEL)[] } }>(`/api/providers/${providerId}`);
         if (cancelled) return;
+        const acc = provider.acceptedPayments?.length ? provider.acceptedPayments : null;
+        setAccepted(acc);
+        if (acc) setPayment((cur) => (acc.includes(cur) ? cur : acc[0]));
         const byId = new Map(provider.products.map((p) => [p.id, p]));
         const msgs: string[] = [];
         const gone: Record<string, string> = {};
@@ -255,7 +259,7 @@ export default function CartPage() {
                       </Field>
                       <Field label="Forma de pagamento" hint="O pagamento é feito diretamente ao fornecedor, na entrega ou retirada.">
                         <select value={payment} onChange={(e) => setPayment(e.target.value as keyof typeof PAYMENT_METHOD_LABEL)} className="w-full rounded-md border border-gray-300 px-3 py-2">
-                          {Object.entries(PAYMENT_METHOD_LABEL).map(([k, v]) => (
+                          {Object.entries(PAYMENT_METHOD_LABEL).filter(([k]) => !accepted || (accepted as string[]).includes(k)).map(([k, v]) => (
                             <option key={k} value={k}>
                               {v}
                             </option>

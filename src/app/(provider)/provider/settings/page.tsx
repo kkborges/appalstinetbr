@@ -9,7 +9,15 @@ import { useToast } from "@/components/ui/use-toast";
 import { api } from "@/lib/api-client";
 import { Save, Store, MapPin, Clock, CreditCard, Bell, Lock, Loader2 } from "lucide-react";
 import { PhoneInput, DocumentInput, UfInput, CepInput } from "@/components/ui/masked-inputs";
+import { NotificationPrefsForm } from "@/components/notifications";
 
+type PaymentKey = "CASH_ON_DELIVERY" | "PIX" | "DEBIT_CARD" | "CREDIT_CARD";
+const PAYMENT_METHOD_NAME: Record<PaymentKey, string> = {
+  CASH_ON_DELIVERY: "Dinheiro",
+  PIX: "PIX",
+  DEBIT_CARD: "Cartão de débito",
+  CREDIT_CARD: "Cartão de crédito",
+};
 type Hours = Record<string, { open: string; close: string; closed: boolean }>;
 const DAYS: [string, string][] = [
   ["monday", "Segunda-feira"],
@@ -41,6 +49,8 @@ interface ProviderData {
   state: string;
   zipCode: string;
   businessHours: Hours | null;
+  acceptedPayments?: PaymentKey[];
+  pixKey?: string | null;
 }
 
 function SoonCard({ icon, title, text }: { icon: React.ReactNode; title: string; text: string }) {
@@ -66,6 +76,8 @@ export default function SettingsPage() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [saving, setSaving] = useState<string | null>(null);
+  const [accepted, setAccepted] = useState<PaymentKey[]>([]);
+  const [pixKey, setPixKey] = useState("");
   const [pwd, setPwd] = useState({ currentPassword: "", newPassword: "", confirm: "" });
 
   const load = useCallback(async () => {
@@ -74,6 +86,8 @@ export default function SettingsPage() {
       setData(res.provider);
       setHours({ ...defaultHours(), ...(res.provider.businessHours ?? {}) });
       setIsOwner(res.memberRole === "OWNER");
+      setAccepted(res.provider.acceptedPayments ?? []);
+      setPixKey(res.provider.pixKey ?? "");
       setLoadError("");
     } catch (e) {
       setLoadError((e as Error).message);
@@ -338,8 +352,61 @@ export default function SettingsPage() {
           </CardContent>
         </Card>
 
-        <SoonCard icon={<CreditCard className="h-5 w-5 text-gray-500" />} title="Formas de Pagamento" text="Escolha os métodos aceitos pelo seu negócio. Disponível em uma próxima versão." />
-        <SoonCard icon={<Bell className="h-5 w-5 text-gray-500" />} title="Notificações" text="Defina quais avisos você quer receber. Disponível em uma próxima versão." />
+        <Card>
+          <CardHeader>
+            <div className="flex items-center gap-2">
+              <CreditCard className="h-5 w-5 text-blue-600" />
+              <CardTitle>Formas de pagamento</CardTitle>
+            </div>
+            <CardDescription>Métodos que o seu negócio aceita. O pagamento é combinado diretamente com o cliente, na entrega ou retirada.</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="grid gap-2 sm:grid-cols-2">
+              {(Object.entries(PAYMENT_METHOD_NAME) as [PaymentKey, string][]).map(([k, label]) => (
+                <label key={k} className="flex items-center gap-2 rounded-md border p-3 text-sm">
+                  <input
+                    type="checkbox"
+                    className="rounded"
+                    disabled={!isOwner}
+                    checked={accepted.includes(k)}
+                    onChange={() => setAccepted((a) => (a.includes(k) ? a.filter((x) => x !== k) : [...a, k]))}
+                  />
+                  {label}
+                </label>
+              ))}
+            </div>
+            {accepted.includes("PIX") && (
+              <Field label="Chave PIX (exibida ao cliente depois do pedido)">
+                <Input
+                  disabled={!isOwner}
+                  value={pixKey}
+                  maxLength={140}
+                  placeholder="CPF/CNPJ, e-mail, telefone ou chave aleatória"
+                  onChange={(e: React.ChangeEvent<HTMLInputElement>) => setPixKey(e.target.value)}
+                />
+              </Field>
+            )}
+            {accepted.length === 0 && <p className="text-sm text-red-600">Aceite ao menos uma forma de pagamento.</p>}
+            <SaveBtn
+              section="payments"
+              label="Salvar pagamentos"
+              onClick={() => save("payments", { acceptedPayments: accepted, pixKey: accepted.includes("PIX") ? pixKey : null }, "Formas de pagamento salvas")}
+            />
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <div className="flex items-center gap-2">
+              <Bell className="h-5 w-5 text-blue-600" />
+              <CardTitle>Notificações</CardTitle>
+            </div>
+            <CardDescription>Os avisos aparecem no sino do painel. Escolha quais você quer receber (vale para o seu usuário).</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <NotificationPrefsForm />
+          </CardContent>
+        </Card>
 
         <Card>
           <CardHeader>

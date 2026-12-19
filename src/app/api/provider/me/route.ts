@@ -66,6 +66,12 @@ const patchSchema = z.object({
   zipCode: cepSchema.optional(),
   latitude: z.number().min(-90).max(90).optional(),
   longitude: z.number().min(-180).max(180).optional(),
+  acceptedPayments: z
+    .array(z.enum(["CASH_ON_DELIVERY", "PIX", "DEBIT_CARD", "CREDIT_CARD"]))
+    .min(1, "Aceite ao menos uma forma de pagamento")
+    .transform((a) => [...new Set(a)])
+    .optional(),
+  pixKey: z.preprocess((v) => (typeof v === "string" && v.trim() === "" ? null : v), z.string().trim().min(3, "Chave PIX inválida").max(140, "Chave PIX muito longa").nullable().optional()),
   businessHours: z
     .record(
       z.string(),
@@ -83,6 +89,7 @@ export async function PATCH(request: Request) {
   if (!parsed.success) {
     return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "Dados inválidos" }, { status: 400 });
   }
+  if (parsed.data.acceptedPayments?.includes("PIX") === false) parsed.data.pixKey = null;
   const provider = await prisma.provider.update({
     where: { id: ctx.provider.id },
     data: parsed.data,

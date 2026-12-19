@@ -7,6 +7,7 @@ import { ShoppingCart, Package, LogOut, Store } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useCartStore } from "@/lib/cart-store";
 import { useSiteSettings } from "@/lib/use-site-settings";
+import { NotificationBell } from "@/components/notifications";
 
 /** Cabeçalho das páginas do cliente: carrinho com contador, pedidos e entrar/sair. */
 export function ClientHeader() {
@@ -33,6 +34,7 @@ export function ClientHeader() {
               </Button>
             </Link>
           )}
+          {session && <NotificationBell />}
           <Link href="/marketplace/cart" aria-label="Carrinho">
             <Button variant="ghost" size="sm" className="relative">
               <ShoppingCart className="mr-2 h-4 w-4" />

@@ -3,6 +3,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requireRole } from "@/lib/api-auth";
 import { haversineMeters, MAX_VERIFICATION_DISTANCE_M } from "@/lib/geo";
+import { notify, providerUserIds } from "@/lib/notify";
 
 const select = {
   id: true, photo: true, latitude: true, longitude: true, isValid: true, distance: true, notes: true,
@@ -82,5 +83,12 @@ export async function POST(request: Request) {
     });
     return v;
   });
+  void notify(
+    await providerUserIds(provider.id),
+    "system",
+    d.isValid ? "Seu negócio foi verificado" : "Verificação do endereço reprovada",
+    d.isValid ? "Um agente fiscal confirmou o seu endereço. Seu negócio agora exibe o selo Verificado." : `O fiscal não conseguiu confirmar o endereço.${d.notes ? " Observação: " + d.notes : ""}`,
+    "/provider/settings"
+  );
   return NextResponse.json({ verification: serialize(verification) }, { status: 201 });
 }

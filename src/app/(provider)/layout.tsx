@@ -1,6 +1,7 @@
 "use client";
 
 import { ReactNode } from "react";
+import { NotificationBell } from "@/components/notifications";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSession, signOut } from "next-auth/react";
@@ -69,9 +70,12 @@ export default function ProviderLayout({ children }: { children: ReactNode }) {
 
         {/* User Info & Logout */}
         <div className="p-4 border-t">
-          <div className="mb-3">
-            <p className="text-sm font-medium text-gray-900">{session?.user?.name}</p>
-            <p className="text-xs text-gray-500">{session?.user?.email}</p>
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <div className="min-w-0">
+              <p className="truncate text-sm font-medium text-gray-900">{session?.user?.name}</p>
+              <p className="truncate text-xs text-gray-500">{session?.user?.email}</p>
+            </div>
+            <NotificationBell align="left" />
           </div>
           <Button
             variant="outline"
