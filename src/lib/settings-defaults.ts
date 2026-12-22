@@ -15,6 +15,8 @@ export const settingsSchema = z.object({
   sellerActivationProducts: z.number().int("Use um número inteiro").min(1, "Mínimo 1").max(50),
   trialDays: z.number().int("Informe um número inteiro de dias").min(0, "Mínimo: 0 (sem teste)").max(365, "Máximo: 365 dias"),
   trialPlanSlug: z.string().trim().min(1).max(40),
+  trialCommissionFreeDays: z.number().int("Use dias inteiros").min(0, "Mínimo 0").max(365),
+  trialCommissionPercent: z.number().min(0, "Mínimo 0%").max(50, "Máximo 50%"),
   defaultSearchRadiusKm: z.number().int("O raio deve ser um número inteiro").min(1, "Raio mínimo: 1 km").max(50, "Raio máximo: 50 km"),
 });
 
@@ -34,5 +36,7 @@ export const DEFAULT_SETTINGS: Settings = {
   sellerActivationProducts: 3,
   trialDays: 60,
   trialPlanSlug: "professional",
+  trialCommissionFreeDays: 30,
+  trialCommissionPercent: 2.5,
   defaultSearchRadiusKm: 2,
 };

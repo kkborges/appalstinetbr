@@ -19,6 +19,8 @@ interface Plan {
 interface PlanData {
   current: { plan: Plan; status: "TRIAL" | "ACTIVE" | "SUSPENDED" | "FREE"; trialEndsAt: string | null; trialDaysLeft: number | null; nextBillingDate: string; hasStripeCustomer: boolean };
   usage: { products: number; featured: number; campaigns: number; orders: number };
+  results: { month: { orders: number; revenue: number; onlineRevenue: number }; sinceStart: { orders: number; revenue: number; onlineRevenue: number }; sinceStartDate: string };
+  commissionNow: number;
   plans: Plan[];
   canSubscribe: boolean;
   isOwner: boolean;
@@ -96,6 +98,38 @@ function PlanContent() {
             <div className="rounded-lg bg-gray-50 p-3"><div className="text-gray-600">Campanhas no mês</div><div className="text-lg font-bold">{usage.campaigns} <span className="text-sm font-normal text-gray-500">de {cur.hasCampaigns ? lim(cur.maxCampaignsPerMonth) : 0}</span></div></div>
             <div className="rounded-lg bg-gray-50 p-3"><div className="text-gray-600">Pedidos no mês</div><div className="text-lg font-bold">{cur.hasEcommerce ? <>{usage.orders} <span className="text-sm font-normal text-gray-500">de {lim(cur.maxOrdersPerMonth)}</span></> : "Não inclui"}</div>{cur.hasEcommerce && cur.commissionPercent > 0 && <div className="text-xs text-gray-500">Comissão online: {cur.commissionPercent}%</div>}</div>
           </div>
+          {cur.hasEcommerce && (
+            <div className="rounded-lg border bg-white p-4">
+              <h3 className="font-semibold text-gray-900">Seus resultados pelo app</h3>
+              <div className="mt-2 grid gap-3 text-sm md:grid-cols-3">
+                <div><div className="text-gray-600">Pedidos neste mês</div><div className="text-xl font-bold">{d.results.month.orders}</div></div>
+                <div><div className="text-gray-600">Vendido neste mês</div><div className="text-xl font-bold">{brl(d.results.month.revenue)}</div></div>
+                <div><div className="text-gray-600">Desde {new Date(d.results.sinceStartDate).toLocaleDateString("pt-BR")}</div><div className="text-xl font-bold">{d.results.sinceStart.orders} pedidos · {brl(d.results.sinceStart.revenue)}</div></div>
+              </div>
+              {d.commissionNow >= 0 && <p className="mt-2 text-xs text-gray-600">Comissão agora: <strong>{d.commissionNow}%</strong> sobre pagamento online{current.status === "TRIAL" ? " (durante o teste não há mensalidade)" : ""}.</p>}
+              {(() => {
+                const paid = d.plans.filter((x) => x.price > 0);
+                if (paid.length === 0 || d.results.month.orders === 0) return null;
+                const cost = (x: Plan) => x.price + (d.results.month.onlineRevenue * x.commissionPercent) / 100;
+                const best = paid.reduce((a, b) => (cost(b) < cost(a) ? b : a));
+                return (
+                  <div className="mt-3 overflow-x-auto">
+                    <p className="mb-1 text-xs font-medium text-gray-700">Quanto cada plano custaria com o movimento deste mês (mensalidade + comissão sobre o que foi pago online):</p>
+                    <table className="w-full text-sm">
+                      <tbody>
+                        {paid.map((x) => (
+                          <tr key={x.id} className={x.id === best.id ? "font-semibold text-purple-700" : "text-gray-700"}>
+                            <td className="py-0.5 pr-3">{x.name}{x.id === best.id ? " (mais barato para você)" : ""}</td>
+                            <td className="py-0.5">{brl(cost(x))}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                );
+              })()}
+            </div>
+          )}
           {!cur.hasEcommerce && (
             <p className="flex items-start gap-2 rounded bg-amber-50 p-3 text-sm text-amber-900"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />No plano {cur.name}, os clientes veem seu telefone e WhatsApp, mas não conseguem fazer pedido pelo app.</p>
           )}

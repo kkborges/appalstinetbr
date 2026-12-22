@@ -233,8 +233,14 @@ export default function SettingsPage() {
                   ))}
                 </select>
               </Field>
+              <Field label="Dias do teste sem comissão" hint="Nos primeiros dias o pagamento online não paga comissão. Depois, vale a comissão abaixo até o fim do teste.">
+                <Input type="number" min={0} max={365} step={1} className="max-w-[160px]" value={form.trialCommissionFreeDays} onChange={(e: React.ChangeEvent<HTMLInputElement>) => set("trialCommissionFreeDays", Number(e.target.value))} />
+              </Field>
+              <Field label="Comissão no teste, depois desses dias (%)" hint="Só incide sobre pagamento online. Sem mensalidade durante o teste.">
+                <Input type="number" min={0} max={50} step={0.1} className="max-w-[160px]" value={form.trialCommissionPercent} onChange={(e: React.ChangeEvent<HTMLInputElement>) => set("trialCommissionPercent", Number(e.target.value))} />
+              </Field>
             </div>
-            <SaveBtn section="trial" keys={["trialDays", "trialPlanSlug"]} label="Teste salvo" />
+            <SaveBtn section="trial" keys={["trialDays", "trialPlanSlug", "trialCommissionFreeDays", "trialCommissionPercent"]} label="Teste salvo" />
           </CardContent>
         </Card>
 

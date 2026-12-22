@@ -244,3 +244,6 @@ Cada plano tem `maxOrdersPerMonth` (0 = ilimitado), `commissionPercent` (retida 
 
 ## Categorias e subcategorias
 Definidas em `prisma/taxonomy.ts` (16 categorias, 122 subcategorias), com base na estrutura da CNAE 2.3 (IBGE/CONCLA) reagrupada pela forma como o consumidor procura. Cada subcategoria existe em uma única categoria; um negócio que atua em mais de uma área escolhe mais de uma categoria no cadastro (até 5). A sincronização roda uma vez por versão (`TAXONOMY_VERSION`, gravada em `system_settings`) na subida do app, move produtos e fornecedores dos itens antigos para os equivalentes e não toca em categorias criadas à mão pelo admin. Para mudar a lista no futuro, edite o arquivo e aumente `TAXONOMY_VERSION`.
+
+## Teste grátis: comissão e balanço
+Durante o teste não há mensalidade. A comissão sobre pagamento online é 0% nos primeiros `trialCommissionFreeDays` (padrão 30) e `trialCommissionPercent` (padrão 2,5%) depois, até o fim do teste (Admin › Configurações › Teste). Nos dias 30 e 50 o fornecedor recebe um aviso com pedidos e valor vendidos; “Meu plano” mostra os resultados e quanto cada plano custaria para o movimento do mês.

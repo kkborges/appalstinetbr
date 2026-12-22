@@ -125,6 +125,29 @@ export function commissionPercentFor(plan: Pick<Plan, "commissionPercent">, glob
   const p = Number(plan.commissionPercent);
   return p > 0 ? p : globalPercent;
 }
+/** Comissão efetiva agora: no teste vale a regra do teste (0% nos primeiros dias, depois a comissão do teste); fora dele, a do plano. */
+export async function effectiveCommission(state: PlanState, globalPercent: number): Promise<number> {
+  if (state.status === "TRIAL") {
+    const s = await getSettings();
+    const days = Math.floor((Date.now() - state.subscription.startDate.getTime()) / DAY);
+    return days < s.trialCommissionFreeDays ? 0 : s.trialCommissionPercent;
+  }
+  return commissionPercentFor(state.plan, globalPercent);
+}
+
+export interface Results { orders: number; revenue: number; onlineRevenue: number }
+/** Resultado do fornecedor pelo app desde uma data (pedidos não cancelados). */
+export async function providerResults(providerId: string, since: Date): Promise<Results> {
+  const rows = await prisma.order.findMany({ where: { providerId, createdAt: { gte: since }, status: { not: "CANCELLED" } }, select: { totalAmount: true, paymentMethod: true } });
+  let revenue = 0;
+  let onlineRevenue = 0;
+  for (const r of rows) {
+    revenue += Number(r.totalAmount);
+    if (r.paymentMethod === "ONLINE") onlineRevenue += Number(r.totalAmount);
+  }
+  return { orders: rows.length, revenue: Math.round(revenue * 100) / 100, onlineRevenue: Math.round(onlineRevenue * 100) / 100 };
+}
+
 export interface OrderQuota { used: number; limit: number; extraFee: number; overLimit: boolean; blocked: boolean }
 export async function orderQuota(providerId: string, plan: Plan): Promise<OrderQuota> {
   const used = await monthlyOrderCount(providerId);
@@ -174,6 +197,23 @@ export async function runSubscriptionMaintenance(): Promise<{ expired: number; r
         reminded++;
       }
     }
+  }
+  // Balanço do teste: no dia 30 e no dia 50, com os números reais do comerciante
+  const trials = await prisma.subscription.findMany({ where: { status: "TRIAL", endDate: { gt: now } }, select: { providerId: true, startDate: true } });
+  for (const t of trials) {
+    const day = Math.floor((now.getTime() - t.startDate.getTime()) / DAY);
+    const mark = day >= 50 ? 50 : day >= 30 ? 30 : 0;
+    if (!mark) continue;
+    const title = `Seu balanço do teste: dia ${mark}`;
+    const users = await providerUserIds(t.providerId);
+    if ((await prisma.notification.count({ where: { userId: { in: users }, title, createdAt: { gte: t.startDate } } })) > 0) continue;
+    const r = await providerResults(t.providerId, t.startDate);
+    const brl = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+    const body = r.orders > 0
+      ? `Em ${day} dias você recebeu ${r.orders} pedido(s) pelo app, somando ${brl(r.revenue)}. Veja em “Meu plano” quanto cada plano custaria para o seu movimento.`
+      : `Ainda não chegaram pedidos pelo app em ${day} dias. Divulgue o QR code do seu cartaz no balcão e nas redes; em “Meu plano” você acompanha seus resultados.`;
+    await notify(users, "system", title, body, "/provider/plan");
+    reminded++;
   }
   return { expired, reminded };
 }
