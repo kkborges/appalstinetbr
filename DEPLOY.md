@@ -241,3 +241,6 @@ Logomarca "SOServices Marketplace" em `public/brand/` (SVG/PNG, ícones PWA, fav
 
 ## Planos híbridos (mensalidade + comissão)
 Cada plano tem `maxOrdersPerMonth` (0 = ilimitado), `commissionPercent` (retida de pagamento online; 0 = usa a comissão global das Integrações) e `extraOrderFee` (R$ por pedido acima do limite, cobrado só em pagamento online; 0 = bloqueia novos pedidos). Valores iniciais: Básico R$ 79,90 (30 pedidos, 6%), Profissional R$ 179,90 (200, 4%), Premium R$ 349,90 (ilimitado, 2,5%). A migração `20261224000000_planos_hibridos` já aplica esses valores; depois edite em Admin › Planos. Avisos ao fornecedor a 80% e 100% do limite.
+
+## Categorias e subcategorias
+Definidas em `prisma/taxonomy.ts` (16 categorias, 122 subcategorias), com base na estrutura da CNAE 2.3 (IBGE/CONCLA) reagrupada pela forma como o consumidor procura. Cada subcategoria existe em uma única categoria; um negócio que atua em mais de uma área escolhe mais de uma categoria no cadastro (até 5). A sincronização roda uma vez por versão (`TAXONOMY_VERSION`, gravada em `system_settings`) na subida do app, move produtos e fornecedores dos itens antigos para os equivalentes e não toca em categorias criadas à mão pelo admin. Para mudar a lista no futuro, edite o arquivo e aumente `TAXONOMY_VERSION`.

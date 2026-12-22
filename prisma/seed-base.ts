@@ -1,72 +1,7 @@
 import type { PrismaClient } from "@prisma/client";
+import { syncTaxonomy, TAXONOMY_VERSION } from "./taxonomy";
 
 /** Dados-base que toda instalação precisa (idempotente: nunca sobrescreve o que o admin editou). */
-export const categories = [
-  {
-    name: "Alimentação",
-    slug: "alimentacao",
-    description: "Restaurantes, lanchonetes, padarias e deliveries",
-    icon: "🍔",
-    order: 1,
-    subcategories: [
-      { name: "Restaurantes", slug: "restaurantes", order: 1 },
-      { name: "Lanchonetes", slug: "lanchonetes", order: 2 },
-      { name: "Padarias", slug: "padarias", order: 3 },
-      { name: "Cafeterias", slug: "cafeterias", order: 4 },
-    ],
-  },
-  {
-    name: "Serviços",
-    slug: "servicos",
-    description: "Prestadores de serviços diversos",
-    icon: "🔧",
-    order: 2,
-    subcategories: [
-      { name: "Manutenção", slug: "manutencao", order: 1 },
-      { name: "Limpeza", slug: "limpeza", order: 2 },
-      { name: "Beleza", slug: "beleza", order: 3 },
-      { name: "Saúde", slug: "saude", order: 4 },
-    ],
-  },
-  {
-    name: "Comércio",
-    slug: "comercio",
-    description: "Lojas e estabelecimentos comerciais",
-    icon: "🛒",
-    order: 3,
-    subcategories: [
-      { name: "Supermercados", slug: "supermercados", order: 1 },
-      { name: "Farmácias", slug: "farmacias", order: 2 },
-      { name: "Pet Shops", slug: "pet-shops", order: 3 },
-      { name: "Eletrônicos", slug: "eletronicos", order: 4 },
-    ],
-  },
-  {
-    name: "Educação",
-    slug: "educacao",
-    description: "Escolas, cursos e treinamentos",
-    icon: "📚",
-    order: 4,
-    subcategories: [
-      { name: "Escolas", slug: "escolas", order: 1 },
-      { name: "Cursos", slug: "cursos", order: 2 },
-      { name: "Idiomas", slug: "idiomas", order: 3 },
-    ],
-  },
-  {
-    name: "Saúde e Bem-estar",
-    slug: "saude-bem-estar",
-    description: "Clínicas, academias e espaços de bem-estar",
-    icon: "💊",
-    order: 5,
-    subcategories: [
-      { name: "Clínicas", slug: "clinicas", order: 1 },
-      { name: "Academias", slug: "academias", order: 2 },
-      { name: "Estética", slug: "estetica", order: 3 },
-    ],
-  },
-];
-
 export const plans = [
   {
     name: "Gratuito",
@@ -185,18 +120,8 @@ export const plans = [
 ];
 
 export async function seedBase(prisma: PrismaClient) {
-  for (const category of categories) {
-    const { subcategories, ...categoryData } = category;
-    const created = await prisma.category.upsert({ where: { slug: categoryData.slug }, update: {}, create: categoryData });
-    console.log(`✅ Categoria: ${created.name}`);
-    for (const sub of subcategories ?? []) {
-      await prisma.subcategory.upsert({
-        where: { categoryId_slug: { categoryId: created.id, slug: sub.slug } },
-        update: {},
-        create: { ...sub, categoryId: created.id },
-      });
-    }
-  }
+  const t = await syncTaxonomy(prisma);
+  console.log(t.applied ? `✅ Categorias e subcategorias (taxonomia v${TAXONOMY_VERSION}) aplicadas${t.kept.length ? `; mantidas por ainda terem fornecedores: ${t.kept.join(", ")}` : ""}` : "✅ Categorias já na versão atual");
   for (const plan of plans) {
     const created = await prisma.plan.upsert({ where: { slug: plan.slug }, update: {}, create: plan });
     console.log(`✅ Plano: ${created.name}`);
