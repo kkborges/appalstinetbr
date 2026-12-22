@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { Logo } from "@/components/brand/logo";
 import { api } from "@/lib/api-client";
-import { PrintBar, useQr } from "@/components/print-sheet";
+import { PrintBar, PrintRoot, useQr } from "@/components/print-sheet";
 import { useSiteSettings } from "@/lib/use-site-settings";
 
 const PANEL = "flex flex-col justify-between overflow-hidden p-[9mm]";
@@ -46,14 +46,14 @@ export default function FolderPage() {
       {/* eslint-disable-next-line @next/next/no-img-element */}
       {qr && <img src={qr} alt="QR" className="mx-auto h-[62mm] w-[62mm]" />}
       <div className="text-center">
-        <Logo className="mx-auto h-[14mm] w-auto" />
+        <Logo hq className="mx-auto h-[14mm] w-auto" />
         <p className="mt-[2mm] text-[9pt] text-gray-500">Código: <strong>{d.code}</strong></p>
       </div>
     </div>
   );
   const capa = (
     <div className={`${PANEL} h-full bg-[#222E42] text-white`}>
-      <Logo reverse className="h-[18mm] w-auto self-start" />
+      <Logo hq reverse className="h-[18mm] w-auto self-start" />
       <div>
         {place && <p className="text-[10pt] font-semibold uppercase tracking-wide text-[#EC2354]">{place}</p>}
         <h2 className="mt-[3mm] text-[28pt] font-extrabold leading-[1.05]">Seu negócio no mapa de quem mora perto de você</h2>
@@ -82,14 +82,15 @@ export default function FolderPage() {
   );
   return (
     <div>
-      <style>{`@media print{@page{size:A4 landscape;margin:0}}`}</style>
       <div className="print:hidden">
         <h1 className="text-2xl font-bold text-gray-900">Folder em 3 dobras</h1>
         <p className="mb-4 mt-1 text-gray-600">Folha A4 paisagem, frente e verso (3 painéis de 99×210 mm). Imprima a página 1, vire a folha pela borda curta e imprima a página 2, ou envie o PDF para a gráfica. Dobre em Z/carta.</p>
         <PrintBar qr={qr} fileName={`qr-${d.code}.png`} />
       </div>
+      <PrintRoot page="A4 landscape">
       {sheet([aba, verso, capa], "Face externa")}
       {sheet([beneficios("Por que estar aqui?", ["Clientes do seu bairro encontram você no mapa", "Pedidos e avisos direto no celular", "Selo de negócio verificado", "Vitrine com fotos, preços e avaliações"]), beneficios("Para quem é", ["Mercados e padarias", "Salões e barbearias", "Oficinas e serviços", "Restaurantes e lanchonetes"]), planos], "Face interna")}
+      </PrintRoot>
     </div>
   );
 }

@@ -24,3 +24,16 @@ export function PrintBar({ qr, fileName }: { qr: string; fileName: string }) {
     </div>
   );
 }
+
+/**
+ * Área impressa. Na impressão só ela aparece (o resto do painel some), sem margens do navegador, com o tamanho de papel
+ * pedido e com as cores de fundo ligadas (sem isso o navegador imprime os fundos coloridos em branco).
+ */
+export function PrintRoot({ page, children }: { page: string; children: React.ReactNode }) {
+  return (
+    <>
+      <style>{`@media print{@page{size:${page};margin:0}}`}</style>
+      <div className="print-root">{children}</div>
+    </>
+  );
+}

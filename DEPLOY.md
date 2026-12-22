@@ -247,3 +247,6 @@ Definidas em `prisma/taxonomy.ts` (16 categorias, 122 subcategorias), com base n
 
 ## Teste grátis: comissão e balanço
 Durante o teste não há mensalidade. A comissão sobre pagamento online é 0% nos primeiros `trialCommissionFreeDays` (padrão 30) e `trialCommissionPercent` (padrão 2,5%) depois, até o fim do teste (Admin › Configurações › Teste). Nos dias 30 e 50 o fornecedor recebe um aviso com pedidos e valor vendidos; “Meu plano” mostra os resultados e quanto cada plano custaria para o movimento do mês.
+
+## Impressão (cartaz, panfleto, cartão, folder)
+As páginas de impressão usam `PrintRoot` (`src/components/print-sheet.tsx`) + regras em `globals.css`: só a peça aparece, sem margens do navegador, tamanho de papel definido (cartaz A4, panfleto A5 ou 2 por A4 paisagem, cartão A4 com 10, folder A4 paisagem frente e verso) e cores de fundo ligadas. A logo vai em vetor completo (`public/brand/hq`). Na janela de impressão: margens “nenhuma” e escala 100%.

@@ -6,7 +6,7 @@ import { Copy, Share2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/use-toast";
 import { api } from "@/lib/api-client";
-import { PrintBar, useQr } from "@/components/print-sheet";
+import { PrintBar, PrintRoot, useQr } from "@/components/print-sheet";
 
 export default function DivulgarPage() {
   const { toast } = useToast();
@@ -50,16 +50,17 @@ export default function DivulgarPage() {
       </div>
 
       {/* Cartaz A4 */}
-      <div className="mx-auto flex aspect-[210/297] w-full max-w-[560px] flex-col items-center justify-between rounded-xl border-4 border-purple-600 bg-white p-8 text-center print:max-w-none print:border-0 print:p-12">
+      <PrintRoot page="A4 portrait">
+      <div className="mx-auto flex aspect-[210/297] w-full max-w-[560px] flex-col items-center justify-between rounded-xl border-4 border-purple-600 bg-white p-8 text-center print:m-0 print:aspect-auto print:h-[297mm] print:w-[210mm] print:max-w-none print:rounded-none print:border-[3mm] print:p-[16mm]">
         <div>
-          <Logo className="mx-auto mb-4 h-14 w-auto print:h-24" />
+          <Logo hq className="mx-auto mb-4 h-14 w-auto print:h-[32mm]" />
           <p className="text-sm font-semibold uppercase tracking-wide text-purple-700">Agora também pelo celular</p>
           <h2 className="mt-2 text-4xl font-extrabold leading-tight text-gray-900 print:text-6xl">{info.name}</h2>
           <p className="mt-2 text-gray-600 print:text-xl">{info.neighborhood} · {info.city}</p>
         </div>
         {qr && (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={qr} alt="QR code do meu negócio" className="my-4 aspect-square w-3/4 max-w-[380px]" />
+          <img src={qr} alt="QR code do meu negócio" className="my-4 aspect-square w-3/4 max-w-[380px] print:w-[125mm] print:max-w-none" />
         )}
         <div>
           <p className="text-2xl font-bold text-gray-900 print:text-4xl">Aponte a câmera e peça!</p>
@@ -67,6 +68,7 @@ export default function DivulgarPage() {
           <p className="mt-3 break-all text-xs text-gray-400 print:text-sm">{link}</p>
         </div>
       </div>
+      </PrintRoot>
     </div>
   );
 }

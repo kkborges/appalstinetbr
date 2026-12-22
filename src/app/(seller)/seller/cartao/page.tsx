@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
 import { Logo } from "@/components/brand/logo";
 import { api } from "@/lib/api-client";
-import { PrintBar, useQr } from "@/components/print-sheet";
+import { PrintBar, PrintRoot, useQr } from "@/components/print-sheet";
 import { useSiteSettings } from "@/lib/use-site-settings";
 
 export default function CardPage() {
@@ -21,7 +21,7 @@ export default function CardPage() {
   const card = (i: number) => (
     <div key={i} className="flex overflow-hidden bg-white" style={{ width: "90mm", height: "50mm", border: "0.2mm dashed #cbd5e1" }}>
       <div className="flex flex-1 flex-col justify-between p-[4mm]">
-        <Logo className="h-[9mm] w-auto self-start" />
+        <Logo hq className="h-[9mm] w-auto self-start" />
         <div>
           <p className="text-[11pt] font-bold leading-tight text-[#222E42]">{name}</p>
           <p className="text-[7.5pt] text-gray-600">Consultor(a) SOServices Marketplace</p>
@@ -32,13 +32,12 @@ export default function CardPage() {
       <div className="flex w-[30mm] flex-col items-center justify-center bg-[#222E42] p-[2mm] text-center text-white">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         {qr && <img src={qr} alt="QR" className="h-[24mm] w-[24mm] rounded-sm bg-white p-[1mm]" />}
-        <p className="mt-[1mm] text-[6pt] leading-tight">Cadastre seu negócio{site.launchCity ? ` em ${site.launchCity}` : ""}</p>
+        <p className="mt-[1mm] text-[7pt] leading-tight">Cadastre seu negócio{site.launchCity ? ` em ${site.launchCity}` : ""}</p>
       </div>
     </div>
   );
   return (
     <div>
-      <style>{`@media print{@page{size:A4;margin:10mm}}`}</style>
       <div className="print:hidden">
         <h1 className="text-2xl font-bold text-gray-900">Cartão de visita</h1>
         <p className="mb-3 mt-1 text-gray-600">Folha A4 com 10 cartões de 90×50 mm e o seu QR code. Imprima em papel couchê 250–300 g e corte nas linhas tracejadas (ou salve em PDF para a gráfica).</p>
@@ -47,7 +46,9 @@ export default function CardPage() {
         </label>
         <PrintBar qr={qr} fileName={`qr-${d.code}.png`} />
       </div>
-      <div className="mx-auto grid w-fit grid-cols-2 gap-0 print:m-0">{Array.from({ length: 10 }, (_, i) => card(i))}</div>
+      <PrintRoot page="A4 portrait">
+        <div className="mx-auto grid w-fit grid-cols-2 gap-0 print:ml-[15mm] print:mt-[23mm]">{Array.from({ length: 10 }, (_, i) => card(i))}</div>
+      </PrintRoot>
     </div>
   );
 }
