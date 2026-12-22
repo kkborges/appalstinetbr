@@ -1,5 +1,5 @@
 /* Service worker do marketplace: abre sem internet, guarda dados públicos e recebe push. */
-const V = "v4";
+const V = "v5";
 const STATIC = `static-${V}`;
 const PAGES = `pages-${V}`;
 const DATA = `data-${V}`;

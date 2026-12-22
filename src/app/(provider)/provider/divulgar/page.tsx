@@ -53,7 +53,7 @@ export default function DivulgarPage() {
       <PrintRoot page="A4 portrait">
       <div className="mx-auto flex aspect-[210/297] w-full max-w-[560px] flex-col items-center justify-between rounded-xl border-4 border-purple-600 bg-white p-8 text-center print:m-0 print:aspect-auto print:h-[297mm] print:w-[210mm] print:max-w-none print:rounded-none print:border-[3mm] print:p-[16mm]">
         <div>
-          <Logo hq className="mx-auto mb-4 h-14 w-auto print:h-[32mm]" />
+          <Logo className="mx-auto mb-4 h-14 w-auto print:h-[32mm]" />
           <p className="text-sm font-semibold uppercase tracking-wide text-purple-700">Agora também pelo celular</p>
           <h2 className="mt-2 text-4xl font-extrabold leading-tight text-gray-900 print:text-6xl">{info.name}</h2>
           <p className="mt-2 text-gray-600 print:text-xl">{info.neighborhood} · {info.city}</p>

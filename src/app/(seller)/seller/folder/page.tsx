@@ -25,13 +25,13 @@ export default function FolderPage() {
   );
   // Frente (face externa): [aba interna dobrada | verso | capa]
   const aba = (
-    <div className={`${PANEL} h-full bg-[#222E42] text-white`}>
+    <div className={`${PANEL} h-full bg-[#222B3D] text-white`}>
       <div>
         <h3 className="text-[18pt] font-extrabold leading-tight">Como funciona</h3>
         <ol className="mt-[6mm] space-y-[5mm] text-[11pt]">
-          <li><strong className="text-[#EC2354]">1.</strong> Escaneie o QR code e crie sua conta</li>
-          <li><strong className="text-[#EC2354]">2.</strong> Monte sua vitrine com fotos e preços</li>
-          <li><strong className="text-[#EC2354]">3.</strong> Receba pedidos pelo celular</li>
+          <li><strong className="text-[#EB1950]">1.</strong> Escaneie o QR code e crie sua conta</li>
+          <li><strong className="text-[#EB1950]">2.</strong> Monte sua vitrine com fotos e preços</li>
+          <li><strong className="text-[#EB1950]">3.</strong> Receba pedidos pelo celular</li>
         </ol>
       </div>
       <p className="text-[9pt] text-white/70">Código do vendedor: {d.code}</p>
@@ -40,37 +40,37 @@ export default function FolderPage() {
   const verso = (
     <div className={`${PANEL} h-full`}>
       <div>
-        <h3 className="text-[18pt] font-extrabold leading-tight text-[#222E42]">Cadastre em 3 minutos</h3>
+        <h3 className="text-[18pt] font-extrabold leading-tight text-[#222B3D]">Cadastre em 3 minutos</h3>
         <p className="mt-[4mm] text-[11pt] text-gray-700">Aponte a câmera do celular para o QR code. Quem se cadastra por ele fica ligado a mim, seu consultor parceiro.</p>
       </div>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       {qr && <img src={qr} alt="QR" className="mx-auto h-[62mm] w-[62mm]" />}
       <div className="text-center">
-        <Logo hq className="mx-auto h-[14mm] w-auto" />
+        <Logo className="mx-auto h-[14mm] w-auto" />
         <p className="mt-[2mm] text-[9pt] text-gray-500">Código: <strong>{d.code}</strong></p>
       </div>
     </div>
   );
   const capa = (
-    <div className={`${PANEL} h-full bg-[#222E42] text-white`}>
-      <Logo hq reverse className="h-[18mm] w-auto self-start" />
+    <div className={`${PANEL} h-full bg-[#222B3D] text-white`}>
+      <Logo reverse className="h-[18mm] w-auto self-start" />
       <div>
-        {place && <p className="text-[10pt] font-semibold uppercase tracking-wide text-[#EC2354]">{place}</p>}
+        {place && <p className="text-[10pt] font-semibold uppercase tracking-wide text-[#EB1950]">{place}</p>}
         <h2 className="mt-[3mm] text-[28pt] font-extrabold leading-[1.05]">Seu negócio no mapa de quem mora perto de você</h2>
-        {trial > 0 && <p className="mt-[6mm] inline-block rounded bg-[#EC2354] px-[3mm] py-[1.5mm] text-[11pt] font-bold">Teste grátis por {trial} dias</p>}
+        {trial > 0 && <p className="mt-[6mm] inline-block rounded bg-[#EB1950] px-[3mm] py-[1.5mm] text-[11pt] font-bold">Teste grátis por {trial} dias</p>}
       </div>
       <p className="text-[9pt] text-white/70">marketplace.soservices.com.br</p>
     </div>
   );
   const beneficios = (t: string, itens: string[]) => (
     <div className={`${PANEL} h-full !justify-start`}>
-      <h3 className="text-[18pt] font-extrabold leading-tight text-[#222E42]">{t}</h3>
-      <ul className="mt-[8mm] space-y-[5mm] text-[12pt] text-gray-800">{itens.map((x) => <li key={x} className="flex gap-[3mm]"><span className="text-[#EC2354]">●</span>{x}</li>)}</ul>
+      <h3 className="text-[18pt] font-extrabold leading-tight text-[#222B3D]">{t}</h3>
+      <ul className="mt-[8mm] space-y-[5mm] text-[12pt] text-gray-800">{itens.map((x) => <li key={x} className="flex gap-[3mm]"><span className="text-[#EB1950]">●</span>{x}</li>)}</ul>
     </div>
   );
   const planos = (
     <div className={`${PANEL} h-full !justify-start`}>
-      <h3 className="text-[18pt] font-extrabold leading-tight text-[#222E42]">Planos</h3>
+      <h3 className="text-[18pt] font-extrabold leading-tight text-[#222B3D]">Planos</h3>
       <ul className="mt-[8mm] space-y-[5mm] text-[12pt] text-gray-800">
         <li><strong>Gratuito</strong> – comece sem pagar</li>
         <li><strong>Básico</strong> – vitrine completa</li>

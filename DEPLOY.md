@@ -237,7 +237,7 @@ SMTP (e-mail), gateway de pagamento e Cloudinary são cadastrados pela tela **Ad
 - As configurações públicas (`/api/settings/public`) não incluem condições comerciais (comissões, plano do teste).
 
 ## Identidade visual
-Logomarca "SOServices Marketplace" em `public/brand/` (SVG/PNG, ícones PWA, favicon, OG image). Componente: `src/components/brand/logo.tsx`. Cores: azul-marinho `#222E42`, rosa `#EC2354`. O kit completo (impressão, redes sociais) é entregue à parte.
+Logomarca "SOServices Marketplace" em `public/brand/` (SVG/PNG, ícones PWA, favicon, OG image). Componente: `src/components/brand/logo.tsx`. Cores: azul-marinho `#222B3D`, rosa `#EB1950`. O kit completo (impressão, redes sociais) é entregue à parte.
 
 ## Planos híbridos (mensalidade + comissão)
 Cada plano tem `maxOrdersPerMonth` (0 = ilimitado), `commissionPercent` (retida de pagamento online; 0 = usa a comissão global das Integrações) e `extraOrderFee` (R$ por pedido acima do limite, cobrado só em pagamento online; 0 = bloqueia novos pedidos). Valores iniciais: Básico R$ 79,90 (30 pedidos, 6%), Profissional R$ 179,90 (200, 4%), Premium R$ 349,90 (ilimitado, 2,5%). A migração `20261224000000_planos_hibridos` já aplica esses valores; depois edite em Admin › Planos. Avisos ao fornecedor a 80% e 100% do limite.

@@ -23,7 +23,7 @@ export default function FlyerPage() {
   const flyer = (key: number) => (
     <div key={key} className="flex aspect-[148/210] w-full max-w-[520px] flex-col justify-between rounded-xl border-4 border-purple-600 bg-white p-7 print:m-0 print:aspect-auto print:h-[210mm] print:w-[148mm] print:max-w-none print:rounded-none print:border-[2.5mm] print:p-[11mm]">
       <div>
-        <Logo hq className="mb-3 h-12 w-auto print:mb-[5mm] print:h-[22mm]" />
+        <Logo className="mb-3 h-12 w-auto print:mb-[5mm] print:h-[22mm]" />
         {place && <p className="text-sm font-semibold uppercase tracking-wide text-purple-700 print:text-[11pt]">{place}</p>}
         <h2 className="mt-1 text-3xl font-extrabold leading-tight text-gray-900 print:mt-[2mm] print:text-[27pt] print:leading-[1.08]">Seu negócio no mapa de quem mora perto de você</h2>
         <ul className="mt-4 space-y-1.5 text-gray-700 print:mt-[6mm] print:space-y-[3mm] print:text-[13pt]">

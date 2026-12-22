@@ -21,15 +21,15 @@ export default function CardPage() {
   const card = (i: number) => (
     <div key={i} className="flex overflow-hidden bg-white" style={{ width: "90mm", height: "50mm", border: "0.2mm dashed #cbd5e1" }}>
       <div className="flex flex-1 flex-col justify-between p-[4mm]">
-        <Logo hq className="h-[9mm] w-auto self-start" />
+        <Logo className="h-[9mm] w-auto self-start" />
         <div>
-          <p className="text-[11pt] font-bold leading-tight text-[#222E42]">{name}</p>
+          <p className="text-[11pt] font-bold leading-tight text-[#222B3D]">{name}</p>
           <p className="text-[7.5pt] text-gray-600">Consultor(a) SOServices Marketplace</p>
-          {phone && <p className="mt-[1mm] text-[8.5pt] font-semibold text-[#EC2354]">{phone}</p>}
+          {phone && <p className="mt-[1mm] text-[8.5pt] font-semibold text-[#EB1950]">{phone}</p>}
           <p className="text-[6.5pt] text-gray-500">Código: {d.code}</p>
         </div>
       </div>
-      <div className="flex w-[30mm] flex-col items-center justify-center bg-[#222E42] p-[2mm] text-center text-white">
+      <div className="flex w-[30mm] flex-col items-center justify-center bg-[#222B3D] p-[2mm] text-center text-white">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         {qr && <img src={qr} alt="QR" className="h-[24mm] w-[24mm] rounded-sm bg-white p-[1mm]" />}
         <p className="mt-[1mm] text-[7pt] leading-tight">Cadastre seu negócio{site.launchCity ? ` em ${site.launchCity}` : ""}</p>
