@@ -1,5 +1,6 @@
 "use client";
 
+import { Logo } from "@/components/brand/logo";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -15,6 +16,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { useToast } from "@/components/ui/use-toast";
+import { PhoneInput, DocumentInput, UfInput, CepInput } from "@/components/ui/masked-inputs";
 
 export default function RegisterPage() {
   const [name, setName] = useState("");
@@ -73,6 +75,7 @@ export default function RegisterPage() {
     <div className="flex min-h-screen items-center justify-center bg-gray-50 px-4 py-12">
       <Card className="w-full max-w-md">
         <CardHeader className="space-y-1">
+          <Logo className="mx-auto mb-2 h-12 w-auto" />
           <CardTitle className="text-2xl font-bold">Criar Conta</CardTitle>
           <CardDescription>
             Preencha os dados abaixo para criar sua conta
@@ -106,25 +109,11 @@ export default function RegisterPage() {
             </div>
             <div className="space-y-2">
               <Label htmlFor="phone">Telefone</Label>
-              <Input
-                id="phone"
-                type="tel"
-                placeholder="(11) 99999-9999"
-                value={phone}
-                onChange={(e: React.ChangeEvent<HTMLInputElement>) => setPhone(e.target.value)}
-                disabled={isLoading}
-              />
+              <PhoneInput id="phone" value={phone} onValue={setPhone} disabled={isLoading} />
             </div>
             <div className="space-y-2">
               <Label htmlFor="document">CPF</Label>
-              <Input
-                id="document"
-                type="text"
-                placeholder="000.000.000-00"
-                value={document}
-                onChange={(e: React.ChangeEvent<HTMLInputElement>) => setDocument(e.target.value)}
-                disabled={isLoading}
-              />
+              <DocumentInput id="document" placeholder="000.000.000-00" maxLength={14} value={document} onValue={(v) => setDocument(v.slice(0, 14))} disabled={isLoading} />
             </div>
             <div className="space-y-2">
               <Label htmlFor="password">Senha</Label>

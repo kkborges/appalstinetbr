@@ -1,5 +1,6 @@
 "use client";
 
+import { Logo } from "@/components/brand/logo";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -10,6 +11,7 @@ import { Field } from "@/components/ui/modal";
 import { useToast } from "@/components/ui/use-toast";
 import { api } from "@/lib/api-client";
 import { Store, MapPin, Loader2, CheckCircle } from "lucide-react";
+import { PhoneInput, DocumentInput, UfInput, CepInput } from "@/components/ui/masked-inputs";
 
 interface Category {
   id: string;
@@ -28,6 +30,13 @@ export default function RegisterProviderPage() {
   const router = useRouter();
   const { toast } = useToast();
   const [form, setForm] = useState(empty);
+  // código do vendedor parceiro: vem do link/QR (?ref=) ou do cookie guardado por 30 dias
+  const [ref, setRef] = useState("");
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search).get("ref");
+    const c = document.cookie.split("; ").find((x) => x.startsWith("ref="))?.split("=")[1];
+    setRef((q || c || "").toUpperCase().slice(0, 20));
+  }, []);
   const [categories, setCategories] = useState<Category[]>([]);
   const [selected, setSelected] = useState<string[]>([]);
   const [locating, setLocating] = useState(false);
@@ -82,7 +91,7 @@ export default function RegisterProviderPage() {
           description: form.description || undefined, phone: form.phone, whatsapp: form.whatsapp || undefined,
           street: form.street, number: form.number, complement: form.complement || undefined,
           neighborhood: form.neighborhood, city: form.city, state: form.state.toUpperCase(), zipCode: form.zipCode,
-          latitude, longitude, categoryIds: selected,
+          latitude, longitude, categoryIds: selected, ref: ref || undefined,
         },
       });
       toast({ title: "Negócio cadastrado!", description: "Entre com seu email e senha. Um fiscal vai verificar o endereço." });
@@ -100,12 +109,14 @@ export default function RegisterProviderPage() {
         <div className="mb-6 text-center">
           <Store className="mx-auto mb-2 h-10 w-10 text-purple-600" />
           <h1 className="text-3xl font-bold text-gray-900">Cadastre seu negócio</h1>
+          {ref && <p className="mt-2 inline-block rounded-full bg-orange-100 px-3 py-1 text-xs font-medium text-orange-800">Cadastro indicado por um vendedor parceiro ({ref})</p>}
           <p className="mt-1 text-gray-600">Apareça para clientes perto de você. Depois do cadastro, um agente fiscal confirma o endereço e seu negócio recebe o selo <strong>Verificado</strong>.</p>
         </div>
 
         <form onSubmit={submit} className="space-y-6">
           <Card>
             <CardHeader>
+              <Logo className="mx-auto mb-2 h-12 w-auto" />
               <CardTitle>1. Seu acesso</CardTitle>
               <CardDescription>Dados do responsável pela conta</CardDescription>
             </CardHeader>
@@ -134,13 +145,13 @@ export default function RegisterProviderPage() {
                 <Input value={form.tradeName} onChange={set("tradeName")} />
               </Field>
               <Field label="CPF ou CNPJ">
-                <Input required value={form.document} onChange={set("document")} inputMode="numeric" placeholder="somente números ou com pontuação" />
+                <DocumentInput required value={form.document} onValue={(v) => setForm((f) => ({ ...f, document: v }))} />
               </Field>
               <Field label="Telefone do negócio">
-                <Input required minLength={8} value={form.phone} onChange={set("phone")} />
+                <PhoneInput required value={form.phone} onValue={(v) => setForm((f) => ({ ...f, phone: v }))} />
               </Field>
               <Field label="WhatsApp (opcional)">
-                <Input value={form.whatsapp} onChange={set("whatsapp")} />
+                <PhoneInput value={form.whatsapp} onValue={(v) => setForm((f) => ({ ...f, whatsapp: v }))} />
               </Field>
               <div className="md:col-span-2">
                 <Field label="Descrição (opcional)">
@@ -204,12 +215,12 @@ export default function RegisterProviderPage() {
               </div>
               <div className="md:col-span-1">
                 <Field label="UF">
-                  <Input required minLength={2} maxLength={2} value={form.state} onChange={set("state")} />
+                  <UfInput required minLength={2} value={form.state} onValue={(v) => setForm((f) => ({ ...f, state: v }))} />
                 </Field>
               </div>
               <div className="md:col-span-1">
                 <Field label="CEP">
-                  <Input required minLength={8} value={form.zipCode} onChange={set("zipCode")} />
+                  <CepInput required minLength={9} value={form.zipCode} onValue={(v) => setForm((f) => ({ ...f, zipCode: v }))} onAddress={(a) => setForm((f) => ({ ...f, street: a.street || f.street, neighborhood: a.neighborhood || f.neighborhood, city: a.city || f.city, state: a.state || f.state }))} />
                 </Field>
               </div>
 

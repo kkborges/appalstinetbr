@@ -1,0 +1,7 @@
+# Usado SÓ para construir a imagem no próprio servidor (sem registro):
+#   docker compose -f docker-compose.prod.yml -f deploy/docker-compose.build.yml --env-file .env.prod up -d --build
+services:
+  app:
+    build:
+      context: .
+    image: marketplace-app:local

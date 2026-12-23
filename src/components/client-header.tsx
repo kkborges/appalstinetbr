@@ -1,5 +1,6 @@
 "use client";
 
+import { Logo } from "@/components/brand/logo";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { signOut, useSession } from "next-auth/react";
@@ -7,6 +8,8 @@ import { ShoppingCart, Package, LogOut, Store } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useCartStore } from "@/lib/cart-store";
 import { useSiteSettings } from "@/lib/use-site-settings";
+import { NotificationBell } from "@/components/notifications";
+import { appSignOut } from "@/components/pwa/pwa-provider";
 
 /** Cabeçalho das páginas do cliente: carrinho com contador, pedidos e entrar/sair. */
 export function ClientHeader() {
@@ -21,8 +24,8 @@ export function ClientHeader() {
     <header className="border-b bg-white shadow-sm">
       <div className="container mx-auto flex items-center justify-between px-4 py-3">
         <Link href="/marketplace" className="flex items-center gap-2 text-xl font-bold text-gray-900">
-          <Store className="h-6 w-6 text-blue-600" />
-          {site.siteName}
+          <Logo className="h-9 w-auto" />
+          <span className="sr-only">{site.siteName}</span>
         </Link>
         <nav className="flex items-center gap-2">
           {role === "CLIENT" && (
@@ -33,6 +36,7 @@ export function ClientHeader() {
               </Button>
             </Link>
           )}
+          {session && <NotificationBell />}
           <Link href="/marketplace/cart" aria-label="Carrinho">
             <Button variant="ghost" size="sm" className="relative">
               <ShoppingCart className="mr-2 h-4 w-4" />
@@ -47,7 +51,7 @@ export function ClientHeader() {
           {session ? (
             <>
               <span className="hidden text-sm text-gray-600 md:inline">Olá, {session.user.name}</span>
-              <Button variant="outline" size="sm" onClick={() => signOut({ callbackUrl: "/" })}>
+              <Button variant="outline" size="sm" onClick={() => appSignOut("/")}>
                 <LogOut className="mr-2 h-4 w-4" />
                 Sair
               </Button>

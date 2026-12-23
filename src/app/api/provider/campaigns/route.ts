@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireProvider } from "@/lib/api-auth";
 import { campaignSchema, serializeCampaign } from "@/lib/campaigns";
+import { PlanLimitError, assertCanCreateCampaign, getPlanState } from "@/lib/plans";
 
 export async function GET() {
   const ctx = await requireProvider("read");
@@ -26,6 +27,12 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "Dados inválidos" }, { status: 400 });
   }
   const d = parsed.data;
+  try {
+    await assertCanCreateCampaign(ctx.provider.id, (await getPlanState(ctx.provider.id)).plan);
+  } catch (e) {
+    if (e instanceof PlanLimitError) return NextResponse.json({ error: e.message, code: "PLAN_LIMIT" }, { status: 409 });
+    throw e;
+  }
   const campaign = await prisma.campaign.create({
     data: {
       providerId: ctx.provider.id,

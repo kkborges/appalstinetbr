@@ -1,0 +1,14 @@
+node_modules
+.next
+.git
+.github
+.env
+.env.*
+!.env.example
+*.log
+coverage
+deploy/*.md
+RECAPITULACAO.md
+IMPLEMENTATION_SUMMARY.md
+PROJECT_ANALYSIS.md
+STATUS.txt

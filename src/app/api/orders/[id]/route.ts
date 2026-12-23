@@ -3,6 +3,8 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { getProviderContext, requireRole } from "@/lib/api-auth";
 import { CLIENT_CANCELLABLE, PROVIDER_TRANSITIONS, ORDER_STATUS_LABEL, type OrderStatus } from "@/lib/orders";
+import { notify, providerUserIds } from "@/lib/notify";
+import { getStripeConfig, stripeCall, StripeError } from "@/lib/stripe";
 
 const schema = z.object({
   status: z.enum(["PENDING", "CONFIRMED", "PREPARING", "READY_FOR_PICKUP", "IN_TRANSIT", "DELIVERED", "CANCELLED"]).optional(),
@@ -14,7 +16,7 @@ const schema = z.object({
 const include = {
   items: { include: { product: { select: { id: true, name: true, images: true } } } },
   client: { select: { name: true, email: true, phone: true } },
-  provider: { select: { id: true, tradeName: true, legalName: true, phone: true, whatsapp: true } },
+  provider: { select: { id: true, tradeName: true, legalName: true, phone: true, whatsapp: true, pixKey: true } },
   review: { select: { id: true, rating: true } },
 } as const;
 
@@ -68,7 +70,32 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       }
     }
 
+    if (order.paymentMethod === "ONLINE" && order.paymentStatus !== "COMPLETED" && session.user.role !== "CLIENT" && status && status !== "CANCELLED" && status !== "PENDING") {
+      return NextResponse.json({ error: "Aguardando o pagamento online do cliente. Só é possível avançar o pedido depois que o pagamento for confirmado." }, { status: 409 });
+    }
+    if (paymentStatus && order.paymentMethod === "ONLINE") {
+      return NextResponse.json({ error: "O pagamento online é confirmado automaticamente pelo Stripe; não pode ser alterado à mão." }, { status: 409 });
+    }
     const cancelling = status === "CANCELLED" && current !== "CANCELLED";
+    let refunded = false;
+    if (cancelling && order.paymentMethod === "ONLINE" && order.paymentStatus === "PROCESSING" && order.paymentId) {
+      // Desiste da cobrança em aberto (melhor esforço): a sessão deixa de aceitar pagamento
+      const cfg0 = await getStripeConfig();
+      if (cfg0) await stripeCall(cfg0, "POST", `/v1/checkout/sessions/${encodeURIComponent(order.paymentId)}/expire`, {}).catch(() => {});
+    }
+    if (cancelling && order.paymentMethod === "ONLINE" && order.paymentStatus === "COMPLETED") {
+      // Pedido já pago online: estorna no Stripe ANTES de cancelar (se falhar, o pedido não é cancelado)
+      const cfg = await getStripeConfig();
+      if (!cfg || !order.paymentId) return NextResponse.json({ error: "Não foi possível estornar: gateway indisponível. Tente novamente mais tarde." }, { status: 502 });
+      try {
+        const cs = await stripeCall<{ payment_intent?: string | null }>(cfg, "GET", `/v1/checkout/sessions/${encodeURIComponent(order.paymentId)}`);
+        if (!cs.payment_intent) throw new StripeError("Pagamento sem referência para estorno.");
+        await stripeCall(cfg, "POST", "/v1/refunds", { payment_intent: cs.payment_intent, reverse_transfer: "true", refund_application_fee: "true" }, `refund-${order.id}`);
+        refunded = true;
+      } catch (e) {
+        return NextResponse.json({ error: `Não foi possível estornar o pagamento (${(e as Error).message}). O pedido não foi cancelado.` }, { status: 502 });
+      }
+    }
 
     const updated = await prisma.$transaction(async (tx) => {
       if (cancelling) {
@@ -85,6 +112,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
         data: {
           ...(status && { status }),
           ...(paymentStatus && { paymentStatus }),
+          ...(refunded && { paymentStatus: "REFUNDED" as const }),
           ...(trackingCode !== undefined && { trackingCode }),
           ...(providerNotes !== undefined && { providerNotes }),
           ...(status === "DELIVERED" && { deliveredAt: new Date() }),
@@ -92,6 +120,14 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
         include,
       });
     });
+
+    if (status && status !== current) {
+      if (session.user.role === "CLIENT") {
+        void notify(await providerUserIds(order.providerId), "orders", "Pedido cancelado pelo cliente", `O pedido ${order.orderNumber} foi cancelado.`, "/provider/orders");
+      } else {
+        void notify([order.clientId], "orders", `Pedido ${ORDER_STATUS_LABEL[status as OrderStatus].toLowerCase()}`, `O seu pedido ${order.orderNumber} agora está: ${ORDER_STATUS_LABEL[status as OrderStatus]}.`, "/marketplace/orders");
+      }
+    }
 
     return NextResponse.json({ order: updated });
   } catch (error) {

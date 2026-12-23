@@ -5,6 +5,10 @@ import { prisma } from "@/lib/prisma";
 import { onlyDigits, validateDocument } from "@/lib/document";
 import { isUniqueViolation } from "@/lib/api-auth";
 import { getSettings } from "@/lib/settings";
+import { clientIp, rateLimit, tooManyRequests } from "@/lib/rate-limit";
+import { phoneSchema, cepSchema, ufSchema, emptyToUndefined } from "@/lib/br";
+import { startInitialSubscription } from "@/lib/plans";
+import { findSellerByCode } from "@/lib/commissions";
 
 const schema = z.object({
   // acesso
@@ -16,23 +20,27 @@ const schema = z.object({
   tradeName: z.string().trim().min(2).optional(),
   document: z.string().refine(validateDocument, "CPF ou CNPJ inválido"),
   description: z.string().trim().max(1000).optional(),
-  phone: z.string().trim().min(8, "Telefone inválido"),
-  whatsapp: z.string().trim().min(8).optional(),
+  phone: phoneSchema,
+  whatsapp: z.preprocess(emptyToUndefined, phoneSchema.optional()),
+  // (formato BR validado em @/lib/br)
   // endereço e localização
   street: z.string().trim().min(2, "Informe a rua"),
   number: z.string().trim().min(1, "Informe o número"),
   complement: z.string().trim().optional(),
   neighborhood: z.string().trim().min(2, "Informe o bairro"),
   city: z.string().trim().min(2, "Informe a cidade"),
-  state: z.string().trim().length(2, "Estado deve ter 2 letras (UF)"),
-  zipCode: z.string().trim().min(8, "CEP inválido"),
+  state: ufSchema,
+  zipCode: cepSchema,
   latitude: z.number().min(-90).max(90),
   longitude: z.number().min(-180).max(180),
+  ref: z.string().trim().max(20).optional(), // código do vendedor parceiro (link/QR)
   categoryIds: z.array(z.string().min(1)).min(1, "Escolha ao menos uma categoria").max(5, "Escolha no máximo 5 categorias"),
 });
 
 // Cadastro público de fornecedor: cria a conta (PROVIDER) e o negócio, ainda NÃO verificado
 export async function POST(request: Request) {
+  const rl = rateLimit(`register:${clientIp(request.headers)}`, 10, 60 * 60_000);
+  if (!rl.ok) return tooManyRequests(rl.retryAfter, "Muitos cadastros deste endereço. Tente novamente mais tarde.");
   if (!(await getSettings()).allowRegistration) {
     return NextResponse.json({ error: "Novos cadastros estão temporariamente desativados." }, { status: 403 });
   }
@@ -40,7 +48,8 @@ export async function POST(request: Request) {
   if (!parsed.success) {
     return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "Dados inválidos" }, { status: 400 });
   }
-  const { name, email, password, categoryIds, document, ...business } = parsed.data;
+  const { name, email, password, categoryIds, document, ref, ...business } = parsed.data;
+  const seller = await findSellerByCode(ref);
   const doc = onlyDigits(document);
 
   if (await prisma.user.findUnique({ where: { email }, select: { id: true } })) {
@@ -65,11 +74,13 @@ export async function POST(request: Request) {
           state: business.state.toUpperCase(),
           document: doc,
           userId: user.id,
+          sellerId: seller?.userId ?? null,
           categories: { create: [...new Set(categoryIds)].map((categoryId) => ({ categoryId })) },
         },
         select: { id: true, tradeName: true, legalName: true, isVerified: true },
       });
     });
+    await startInitialSubscription(provider.id).catch((e) => console.error("subscription init error:", e));
     return NextResponse.json({ provider }, { status: 201 });
   } catch (error) {
     if (isUniqueViolation(error)) {

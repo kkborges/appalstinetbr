@@ -10,7 +10,8 @@ import { useToast } from "@/components/ui/use-toast";
 import { api } from "@/lib/api-client";
 import { haversineMeters } from "@/lib/geo";
 import { brl } from "@/lib/orders";
-import { FileCheck, CheckCircle, XCircle, MapPin, Camera, Loader2, ExternalLink, DollarSign, ClipboardCheck } from "lucide-react";
+import { FileCheck, CheckCircle, XCircle, MapPin, Camera, Loader2, ExternalLink, DollarSign, ClipboardCheck, WifiOff, CloudUpload, Trash2 } from "lucide-react";
+import { newId, queueAdd, queueList, queueRemove, syncQueue, type QueuedVerification } from "@/lib/offline-queue";
 
 interface ProviderRow {
   id: string;
@@ -65,11 +66,20 @@ export default function FiscalPage() {
   const [result, setResult] = useState<"approve" | "reject">("approve");
   const [notes, setNotes] = useState("");
   const [saving, setSaving] = useState(false);
+  const [photoFile, setPhotoFile] = useState<File | null>(null);
+
+  // modo offline
+  const userId = session?.user?.id;
+  const [online, setOnline] = useState(true);
+  const [stale, setStale] = useState(false);
+  const [queue, setQueue] = useState<QueuedVerification[]>([]);
+  const [syncing, setSyncing] = useState(false);
 
   // pagamento
   const [paying, setPaying] = useState<Verification | null>(null);
   const [amount, setAmount] = useState("");
 
+  const cacheKey = userId ? `offline:fiscal:${userId}` : "";
   const load = useCallback(async () => {
     try {
       const [v, p] = await Promise.all([
@@ -80,21 +90,78 @@ export default function FiscalPage() {
       setMaxDistance(v.maxDistanceM);
       setProviders(p.providers);
       setLoadError("");
+      setStale(false);
+      if (cacheKey) {
+        try {
+          localStorage.setItem(cacheKey, JSON.stringify({ v: v.verifications, m: v.maxDistanceM, p: p.providers, at: Date.now() }));
+        } catch {}
+      }
     } catch (e) {
-      setLoadError((e as Error).message);
+      // Sem internet: usa a última lista salva neste aparelho
+      let cached: any = null;
+      try {
+        cached = cacheKey ? JSON.parse(localStorage.getItem(cacheKey) || "null") : null;
+      } catch {}
+      if (cached) {
+        setVerifications(cached.v);
+        setMaxDistance(cached.m);
+        setProviders(cached.p);
+        setStale(true);
+        setLoadError("");
+      } else {
+        setLoadError((e as Error).message);
+      }
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [cacheKey]);
   useEffect(() => {
-    load();
-  }, [load]);
+    if (userId !== undefined || session === null) load();
+  }, [load, userId, session]);
+
+  const refreshQueue = useCallback(async () => {
+    if (userId) setQueue(await queueList(userId).catch(() => []));
+  }, [userId]);
+  const runSync = useCallback(async () => {
+    if (!userId || !navigator.onLine) return;
+    setSyncing(true);
+    try {
+      const r = await syncQueue(userId);
+      await refreshQueue();
+      if (r.sent > 0) {
+        toast({ title: `${r.sent} vistoria(s) enviada(s)`, description: "Registradas com o horário e o local em que foram feitas." });
+        await load();
+      }
+      if (r.failed > 0) toast({ title: `${r.failed} vistoria(s) recusada(s) pelo servidor`, description: "Veja o motivo na lista de pendentes.", variant: "destructive" });
+    } finally {
+      setSyncing(false);
+    }
+  }, [userId, refreshQueue, load, toast]);
+  useEffect(() => {
+    if (!isFiscal) return;
+    setOnline(navigator.onLine);
+    const on = () => {
+      setOnline(true);
+      runSync();
+    };
+    const off = () => setOnline(false);
+    window.addEventListener("online", on);
+    window.addEventListener("offline", off);
+    refreshQueue().then(runSync);
+    const t = setInterval(runSync, 30_000);
+    return () => {
+      window.removeEventListener("online", on);
+      window.removeEventListener("offline", off);
+      clearInterval(t);
+    };
+  }, [isFiscal, runSync, refreshQueue]);
 
   const openVistoria = (p: ProviderRow) => {
     setTarget(p);
     setCoords(null);
     setGeoError("");
     setPhoto("");
+    setPhotoFile(null);
     setResult("approve");
     setNotes("");
   };
@@ -137,22 +204,51 @@ export default function FiscalPage() {
 
   const distance = target && coords ? Math.round(haversineMeters(coords.lat, coords.lon, target.latitude, target.longitude)) : null;
   const tooFar = distance !== null && distance > maxDistance;
-  const canSubmit = !!coords && !!photo && !saving && !(result === "approve" && tooFar) && (result === "approve" || notes.trim().length >= 5);
+  const canSubmit = !!coords && (!!photo || !!photoFile) && !saving && !(result === "approve" && tooFar) && (result === "approve" || notes.trim().length >= 5);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!target || !coords) return;
     setSaving(true);
+    const capturedAt = new Date().toISOString();
+    const saveOffline = async () => {
+      if (!photoFile || !userId) {
+        toast({ title: "Sem internet", description: "Para registrar sem conexão, tire a foto pelo botão da câmera (não dá para usar link).", variant: "destructive" });
+        return;
+      }
+      await queueAdd({
+        id: newId(), userId, providerId: target.id, providerName: nameOf(target), latitude: coords.lat, longitude: coords.lon,
+        isValid: result === "approve", notes: notes.trim() || undefined, photo: photoFile, photoName: photoFile.name || "foto.jpg",
+        capturedAt, status: "pending",
+      });
+      await refreshQueue();
+      toast({ title: "Vistoria guardada neste aparelho", description: "Será enviada automaticamente quando a internet voltar." });
+      setTarget(null);
+    };
     try {
+      if (!navigator.onLine) return await saveOffline();
+      let url = photo;
+      if (photoFile) {
+        const fd = new FormData();
+        fd.append("file", photoFile);
+        const res = await fetch("/api/upload", { method: "POST", body: fd });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw Object.assign(new Error(data.error || "Falha no envio da foto"), { server: true });
+        url = data.url;
+      }
       await api("/api/fiscal/verifications", {
         method: "POST",
-        body: { providerId: target.id, photo, latitude: coords.lat, longitude: coords.lon, isValid: result === "approve", notes: notes.trim() || undefined },
+        body: { providerId: target.id, photo: url, latitude: coords.lat, longitude: coords.lon, isValid: result === "approve", notes: notes.trim() || undefined },
       });
       toast({ title: result === "approve" ? "Vistoria aprovada — fornecedor verificado" : "Vistoria reprovada registrada" });
       setTarget(null);
       await load();
     } catch (err) {
-      toast({ title: "Não foi possível registrar", description: (err as Error).message, variant: "destructive" });
+      if (err instanceof TypeError) {
+        await saveOffline(); // a conexão caiu durante o envio
+      } else {
+        toast({ title: "Não foi possível registrar", description: (err as Error).message, variant: "destructive" });
+      }
     } finally {
       setSaving(false);
     }
@@ -184,6 +280,43 @@ export default function FiscalPage() {
             : "Vistorias em campo realizadas por agentes fiscais. Aprovações verificam o fornecedor; reprovações revogam a verificação."}
         </p>
       </div>
+
+      {isFiscal && (!online || stale) && (
+        <div role="status" className="mb-6 flex items-start gap-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+          <WifiOff className="mt-0.5 h-4 w-4 shrink-0" />
+          <span>{!online ? "Sem conexão. " : ""}Você está vendo a última lista salva neste aparelho. Pode registrar vistorias normalmente: elas são guardadas e enviadas quando a internet voltar.</span>
+        </div>
+      )}
+      {isFiscal && queue.length > 0 && (
+        <Card className="mb-6 border-blue-200">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-base">
+              <CloudUpload className="h-5 w-5 text-blue-600" />
+              Vistorias aguardando envio ({queue.length})
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-2">
+            {queue.map((q) => (
+              <div key={q.id} data-testid="queued-item" className="flex flex-wrap items-center justify-between gap-2 rounded border p-3 text-sm">
+                <div>
+                  <p className="font-medium">{q.providerName} — {q.isValid ? "aprovada" : "reprovada"}</p>
+                  <p className="text-xs text-gray-500">Feita em {when(q.capturedAt)}{q.status === "failed" ? "" : " · aguardando internet"}</p>
+                  {q.status === "failed" && <p className="text-xs text-red-600">Recusada: {q.error}</p>}
+                </div>
+                {q.status === "failed" && (
+                  <Button size="sm" variant="outline" onClick={async () => { await queueRemove(q.id); await refreshQueue(); }}>
+                    <Trash2 className="mr-1 h-4 w-4" /> Descartar
+                  </Button>
+                )}
+              </div>
+            ))}
+            <Button size="sm" disabled={!online || syncing} onClick={runSync}>
+              {syncing && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              Enviar agora
+            </Button>
+          </CardContent>
+        </Card>
+      )}
 
       <div className="mb-8 grid grid-cols-1 gap-6 md:grid-cols-4">
         <Card>
@@ -372,10 +505,10 @@ export default function FiscalPage() {
               <div className="space-y-2">
                 <label className="flex cursor-pointer items-center gap-2 rounded-md border border-dashed p-3 text-sm text-gray-600 hover:bg-gray-50">
                   {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Camera className="h-4 w-4" />}
-                  Tirar/enviar foto
-                  <input type="file" accept="image/*" capture="environment" className="sr-only" aria-label="Enviar foto" onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])} />
+                  {photoFile ? `Foto pronta: ${photoFile.name || "foto"} (toque para trocar)` : "Tirar/enviar foto"}
+                  <input type="file" accept="image/*" capture="environment" className="sr-only" aria-label="Enviar foto" onChange={(e) => { const f = e.target.files?.[0]; if (f) { setPhotoFile(f); setPhoto(""); } }} />
                 </label>
-                <Input type="url" placeholder="ou cole o link (https://...) de uma foto já hospedada" value={photo} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setPhoto(e.target.value)} aria-label="Link da foto" />
+                <Input type="url" placeholder="ou cole o link (https://...) de uma foto já hospedada" value={photo} onChange={(e: React.ChangeEvent<HTMLInputElement>) => { setPhoto(e.target.value); if (e.target.value) setPhotoFile(null); }} aria-label="Link da foto" />
               </div>
             </Field>
 

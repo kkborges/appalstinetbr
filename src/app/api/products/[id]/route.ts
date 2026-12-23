@@ -4,6 +4,7 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { getProviderContext } from "@/lib/api-auth";
 import { productUpdateSchema } from "@/lib/product-schema";
+import { PlanLimitError, assertCanAddProduct, assertFeatured, assertPhotos, getPlanState } from "@/lib/plans";
 
 export async function GET(
   request: Request,
@@ -95,6 +96,15 @@ export async function PATCH(
     const parsed = productUpdateSchema.safeParse(await request.json().catch(() => null));
     if (!parsed.success) {
       return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "Dados inválidos" }, { status: 400 });
+    }
+
+    const { plan } = await getPlanState(provider.id);
+    try {
+      if (parsed.data.images) assertPhotos(parsed.data.images.length, plan);
+      if (parsed.data.isFeatured && !existingProduct.isFeatured) await assertFeatured(provider.id, plan, id);
+    } catch (e) {
+      if (e instanceof PlanLimitError) return NextResponse.json({ error: e.message, code: "PLAN_LIMIT" }, { status: 409 });
+      throw e;
     }
 
     let product;

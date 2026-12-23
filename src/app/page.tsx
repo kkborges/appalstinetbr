@@ -1,5 +1,6 @@
 "use client";
 
+import { Logo } from "@/components/brand/logo";
 import Link from "next/link";
 import { useSiteSettings } from "@/lib/use-site-settings";
 import { useSession } from "next-auth/react";
@@ -25,6 +26,9 @@ export default function HomePage() {
         case "FISCAL":
           router.push("/admin/fiscal");
           break;
+        case "SELLER":
+          router.push("/seller/dashboard");
+          break;
         case "CLIENT":
           router.push("/marketplace");
           break;
@@ -48,8 +52,8 @@ export default function HomePage() {
       <header className="bg-white shadow-sm border-b">
         <div className="container mx-auto px-4 py-4 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <ShoppingBag className="h-8 w-8 text-blue-600" />
-            <h1 className="text-2xl font-bold text-gray-900">{site.siteName}</h1>
+            <Logo className="h-10 w-auto" />
+            <h1 className="sr-only">{site.siteName}</h1>
           </div>
           <div className="flex gap-3">
             <Link
@@ -159,7 +163,7 @@ export default function HomePage() {
 
         <p className="mt-8 text-center text-gray-700">
           Tem um negócio e quer vender para quem está perto?{" "}
-          <Link href="/auth/register-provider" className="font-semibold text-purple-700 underline hover:text-purple-900">
+          <Link href="/para-fornecedores" className="font-semibold text-purple-700 underline hover:text-purple-900">
             Cadastre-se como fornecedor
           </Link>
         </p>

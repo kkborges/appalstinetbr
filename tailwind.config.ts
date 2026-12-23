@@ -10,6 +10,11 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
+        // Identidade SOServices: azul-marinho (antigo blue) e rosa (antigo purple/indigo/violet)
+        blue: { 50: "#f1f4f9", 100: "#e2e8f1", 200: "#c4cfe0", 300: "#97a8c4", 400: "#5f7399", 500: "#34476a", 600: "#222B3D", 700: "#1a2334", 800: "#141b29", 900: "#0e131d" },
+        indigo: { 50: "#fff1f4", 100: "#ffe0e7", 200: "#ffc2d0", 300: "#ff93aa", 400: "#f65a80", 500: "#f03b67", 600: "#EB1950", 700: "#c8143f", 800: "#a3123a", 900: "#7d0f2e" },
+        purple: { 50: "#fff1f4", 100: "#ffe0e7", 200: "#ffc2d0", 300: "#ff93aa", 400: "#f65a80", 500: "#f03b67", 600: "#EB1950", 700: "#c8143f", 800: "#a3123a", 900: "#7d0f2e" },
+        violet: { 50: "#fff1f4", 100: "#ffe0e7", 200: "#ffc2d0", 300: "#ff93aa", 400: "#f65a80", 500: "#f03b67", 600: "#EB1950", 700: "#c8143f", 800: "#a3123a", 900: "#7d0f2e" },
         background: "hsl(var(--background))",
         foreground: "hsl(var(--foreground))",
         card: {

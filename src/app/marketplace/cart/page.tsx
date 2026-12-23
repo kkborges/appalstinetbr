@@ -15,6 +15,7 @@ import { useSiteSettings } from "@/lib/use-site-settings";
 import { api } from "@/lib/api-client";
 import { brl, PAYMENT_METHOD_LABEL } from "@/lib/orders";
 import { Minus, Plus, Trash2, Loader2, ShoppingCart, AlertTriangle } from "lucide-react";
+import { PhoneInput, DocumentInput, UfInput, CepInput } from "@/components/ui/masked-inputs";
 
 interface PublicProduct {
   id: string;
@@ -42,6 +43,7 @@ export default function CartPage() {
   const [address, setAddress] = useState(emptyAddress);
   const [payment, setPayment] = useState<keyof typeof PAYMENT_METHOD_LABEL>("CASH_ON_DELIVERY");
   const [notes, setNotes] = useState("");
+  const [accepted, setAccepted] = useState<(keyof typeof PAYMENT_METHOD_LABEL)[] | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => setMounted(true), []);
@@ -55,8 +57,11 @@ export default function CartPage() {
     (async () => {
       setChecking(true);
       try {
-        const { provider } = await api<{ provider: { products: PublicProduct[] } }>(`/api/providers/${providerId}`);
+        const { provider } = await api<{ provider: { products: PublicProduct[]; acceptedPayments?: (keyof typeof PAYMENT_METHOD_LABEL)[] } }>(`/api/providers/${providerId}`);
         if (cancelled) return;
+        const acc = provider.acceptedPayments?.length ? provider.acceptedPayments : null;
+        setAccepted(acc);
+        if (acc) setPayment((cur) => (acc.includes(cur) ? cur : acc[0]));
         const byId = new Map(provider.products.map((p) => [p.id, p]));
         const msgs: string[] = [];
         const gone: Record<string, string> = {};
@@ -102,7 +107,7 @@ export default function CartPage() {
     }
     setSubmitting(true);
     try {
-      const { order } = await api<{ order: { orderNumber: string } }>("/api/orders", {
+      const { order } = await api<{ order: { id: string; orderNumber: string } }>("/api/orders", {
         method: "POST",
         body: {
           providerId,
@@ -113,6 +118,15 @@ export default function CartPage() {
         },
       });
       clearCart();
+      if (payment === "ONLINE") {
+        try {
+          const { url } = await api<{ url: string }>(`/api/orders/${order.id}/pay`, { method: "POST" });
+          window.location.href = url; // página segura de pagamento do Stripe
+          return;
+        } catch (err) {
+          toast({ title: "Pedido criado, mas o pagamento não abriu", description: `${(err as Error).message} Você pode pagar em "Meus pedidos".`, variant: "destructive" });
+        }
+      }
       router.push(`/marketplace/orders?novo=${encodeURIComponent(order.orderNumber)}`);
     } catch (err) {
       toast({ title: "Não foi possível finalizar o pedido", description: (err as Error).message, variant: "destructive" });
@@ -246,15 +260,15 @@ export default function CartPage() {
                           </Field>
                         </div>
                         <Field label="UF">
-                          <Input required maxLength={2} minLength={2} value={address.state} onChange={set("state")} />
+                          <UfInput required minLength={2} value={address.state} onValue={(v) => setAddress((a) => ({ ...a, state: v }))} />
                         </Field>
                       </div>
                       <Field label="CEP">
-                        <Input required minLength={8} value={address.zipCode} onChange={set("zipCode")} placeholder="00000-000" />
+                        <CepInput required minLength={9} value={address.zipCode} onValue={(v) => setAddress((a) => ({ ...a, zipCode: v }))} onAddress={(x) => setAddress((a) => ({ ...a, street: x.street || a.street, neighborhood: x.neighborhood || a.neighborhood, city: x.city || a.city, state: x.state || a.state }))} />
                       </Field>
                       <Field label="Forma de pagamento" hint="O pagamento é feito diretamente ao fornecedor, na entrega ou retirada.">
                         <select value={payment} onChange={(e) => setPayment(e.target.value as keyof typeof PAYMENT_METHOD_LABEL)} className="w-full rounded-md border border-gray-300 px-3 py-2">
-                          {Object.entries(PAYMENT_METHOD_LABEL).map(([k, v]) => (
+                          {Object.entries(PAYMENT_METHOD_LABEL).filter(([k]) => (accepted ? (accepted as string[]).includes(k) : k !== "ONLINE")).map(([k, v]) => (
                             <option key={k} value={k}>
                               {v}
                             </option>

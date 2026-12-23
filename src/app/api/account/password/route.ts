@@ -4,6 +4,7 @@ import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { rateLimit, tooManyRequests } from "@/lib/rate-limit";
 
 const schema = z.object({
   currentPassword: z.string().min(1, "Informe a senha atual"),
@@ -14,6 +15,9 @@ const schema = z.object({
 export async function POST(request: Request) {
   const session = await getServerSession(authOptions);
   if (!session?.user) return NextResponse.json({ error: "Não autenticado" }, { status: 401 });
+
+  const rl = rateLimit(`password:${session.user.id}`, 5, 15 * 60_000);
+  if (!rl.ok) return tooManyRequests(rl.retryAfter);
 
   const parsed = schema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {

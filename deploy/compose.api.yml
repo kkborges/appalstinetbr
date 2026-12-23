@@ -1,0 +1,112 @@
+# Compose AUTOCONTIDO para a API/painel Docker da Hostinger (só imagens públicas, sem `build`).
+#
+# SEGREDOS: nada sensível é passado por variável de ambiente. O serviço `init` gera, uma única vez, a senha do
+# banco, o NEXTAUTH_SECRET e a senha inicial do admin num volume do próprio projeto (`secrets`); o banco e o app
+# leem de lá. A senha inicial do admin aparece UMA vez no log do `init` (troque-a no primeiro acesso).
+#
+# APP: usa node:22-bookworm. No start baixa o commit REPO_REF do GitHub, constrói (uma vez por commit) e inicia.
+# Atualizar = trocar REPO_REF (SHA completo) e recriar o projeto; os volumes preservam banco e build.
+name: marketplace
+services:
+  init:
+    image: node:22-bookworm
+    restart: "no"
+    volumes: [secrets:/secrets]
+    environment:
+      ADMIN_EMAIL: ${ADMIN_EMAIL:?defina ADMIN_EMAIL}
+    command:
+      - bash
+      - -c
+      - |
+        set -e
+        cd /secrets
+        [ -f db_password ] || openssl rand -hex 24 > db_password
+        [ -f nextauth_secret ] || openssl rand -base64 48 | tr -d '\n' > nextauth_secret
+        if [ ! -f admin_password ]; then
+          P="$$(openssl rand -hex 12)Aa1"
+          printf '%s' "$$P" > admin_password
+          echo "SENHA INICIAL DO ADMIN ($$ADMIN_EMAIL): $$P  -- troque no primeiro acesso (Configuracoes > Seguranca)"
+        else
+          echo "segredos ja existem; nada a gerar"
+        fi
+        chmod 444 db_password nextauth_secret admin_password
+
+  db:
+    image: postgis/postgis:16-3.4-alpine
+    restart: unless-stopped
+    depends_on:
+      init: { condition: service_completed_successfully }
+    environment:
+      POSTGRES_USER: marketplace
+      POSTGRES_DB: marketplace
+      POSTGRES_PASSWORD_FILE: /secrets/db_password
+    volumes: [pgdata:/var/lib/postgresql/data, "secrets:/secrets:ro"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U marketplace -d marketplace"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    mem_limit: 1g
+
+  app:
+    image: node:22-bookworm
+    restart: unless-stopped
+    user: node
+    working_dir: /home/node
+    depends_on:
+      db: { condition: service_healthy }
+    volumes: [appdata:/home/node, "secrets:/secrets:ro"]
+    environment:
+      REPO_URL: ${REPO_URL:-https://github.com/kkborges/appalstinetbr.git}
+      REPO_REF: ${REPO_REF:?defina REPO_REF (SHA completo do commit)}
+      NEXT_TELEMETRY_DISABLED: "1"
+      UPLOAD_DIR: /home/node/uploads
+      NEXTAUTH_URL: ${NEXTAUTH_URL:?defina NEXTAUTH_URL}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:?defina ADMIN_EMAIL}
+      ADMIN_NAME: ${ADMIN_NAME:-Administrador}
+      ALLOW_INSECURE_URL: ${ALLOW_INSECURE_URL:-false}
+      CLOUDINARY_CLOUD_NAME: ${CLOUDINARY_CLOUD_NAME:-}
+      CLOUDINARY_API_KEY: ${CLOUDINARY_API_KEY:-}
+      CLOUDINARY_API_SECRET: ${CLOUDINARY_API_SECRET:-}
+      NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET: ${NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET:-marketplace}
+    command:
+      - bash
+      - -c
+      - |
+        set -e
+        export NEXTAUTH_SECRET="$$(cat /secrets/nextauth_secret)"
+        export ADMIN_PASSWORD="$$(cat /secrets/admin_password)"
+        export DATABASE_URL="postgresql://marketplace:$$(cat /secrets/db_password)@$${DB_HOST:-db}:$${DB_PORT:-5432}/marketplace?schema=public"
+        mkdir -p app && cd app
+        [ -d .git ] || git init -q
+        git remote get-url origin >/dev/null 2>&1 || git remote add origin "$$REPO_URL"
+        git fetch -q --depth 1 origin "$$REPO_REF"
+        git checkout -qf FETCH_HEAD
+        exec bash deploy/bootstrap-run.sh
+    ports: ["127.0.0.1:${APP_PORT:-13100}:3000"]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/api/health >/dev/null || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 900s
+    mem_limit: 3g
+
+  backup:
+    image: postgis/postgis:16-3.4-alpine
+    restart: unless-stopped
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      PGUSER: marketplace
+      PGDATABASE: marketplace
+      PGHOST: db
+    volumes: [backups:/backups, "secrets:/secrets:ro"]
+    entrypoint: ["sh", "-c", "export PGPASSWORD=$$(cat /secrets/db_password); until pg_isready -q; do sleep 3; done; while true; do pg_dump -Fc > /backups/db-$$(date +%Y%m%d-%H%M%S).dump && find /backups -name 'db-*.dump' -mtime +14 -delete; sleep 86400; done"]
+    mem_limit: 256m
+
+volumes:
+  secrets:
+  pgdata:
+  appdata:
+  backups:

@@ -5,6 +5,8 @@ import { prisma } from "@/lib/prisma";
 import { getProviderContext } from "@/lib/api-auth";
 import { z } from "zod";
 import { productSchema } from "@/lib/product-schema";
+import { PlanLimitError, assertCanAddProduct, assertFeatured, assertPhotos, getPlanState } from "@/lib/plans";
+import { checkActivation } from "@/lib/commissions";
 
 export async function GET(request: Request) {
   try {
@@ -83,6 +85,12 @@ export async function POST(request: Request) {
     const body = await request.json();
     const validatedData = productSchema.parse(body);
 
+    // Limites do plano (produtos, fotos, destaques)
+    const { plan } = await getPlanState(provider.id);
+    await assertCanAddProduct(provider.id, plan);
+    assertPhotos(validatedData.images.length, plan);
+    if (validatedData.isFeatured) await assertFeatured(provider.id, plan);
+
     // Generate slug
     const slug = validatedData.name
       .toLowerCase()
@@ -116,8 +124,13 @@ export async function POST(request: Request) {
       },
     });
 
+    void checkActivation(provider.id); // bônus do vendedor parceiro, se for o caso
+
     return NextResponse.json({ product }, { status: 201 });
   } catch (error) {
+    if (error instanceof PlanLimitError) {
+      return NextResponse.json({ error: error.message, code: "PLAN_LIMIT" }, { status: 409 });
+    }
     if (error instanceof z.ZodError) {
       return NextResponse.json(
         { error: error.errors[0].message },

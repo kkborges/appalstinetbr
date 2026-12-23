@@ -5,6 +5,12 @@ import { prisma } from "@/lib/prisma";
 import { findProviderForUser, requireRole } from "@/lib/api-auth";
 import { z } from "zod";
 import { getSettings } from "@/lib/settings";
+import { rateLimit, tooManyRequests } from "@/lib/rate-limit";
+import { phoneSchema, cepSchema, ufSchema, emptyToUndefined } from "@/lib/br";
+import { notify, providerUserIds } from "@/lib/notify";
+import { onlinePaymentsEnabled } from "@/lib/stripe";
+import { getPlanState, orderQuota, notifyOrderUsage } from "@/lib/plans";
+import type { Plan } from "@prisma/client";
 
 const orderSchema = z.object({
   providerId: z.string().min(1),
@@ -12,15 +18,15 @@ const orderSchema = z.object({
   items: z
     .array(z.object({ productId: z.string().min(1), quantity: z.number().int().min(1).max(99) }))
     .min(1, "O pedido precisa ter ao menos um item"),
-  paymentMethod: z.enum(["CREDIT_CARD", "DEBIT_CARD", "PIX", "CASH_ON_DELIVERY"]),
+  paymentMethod: z.enum(["CREDIT_CARD", "DEBIT_CARD", "PIX", "CASH_ON_DELIVERY", "ONLINE"]),
   deliveryAddress: z.object({
     street: z.string().trim().min(2, "Informe a rua"),
     number: z.string().trim().min(1, "Informe o número"),
     complement: z.string().optional(),
     neighborhood: z.string().trim().min(2, "Informe o bairro"),
     city: z.string().trim().min(2, "Informe a cidade"),
-    state: z.string().trim().length(2, "Estado deve ter 2 letras (UF)"),
-    zipCode: z.string().trim().min(8, "CEP inválido"),
+    state: ufSchema,
+    zipCode: cepSchema,
   }),
   clientNotes: z.string().max(500).optional(),
 });
@@ -37,6 +43,9 @@ export async function POST(request: Request) {
     if (guard.error) return guard.error;
     const { session } = guard;
 
+    const rl = rateLimit(`order:${session.user.id}`, 30, 60 * 60_000);
+    if (!rl.ok) return tooManyRequests(rl.retryAfter, "Muitos pedidos em pouco tempo. Aguarde um pouco.");
+
     if (!(await getSettings()).ordersEnabled) {
       return NextResponse.json({ error: "Novos pedidos estão temporariamente pausados. Tente novamente mais tarde." }, { status: 503 });
     }
@@ -47,12 +56,23 @@ export async function POST(request: Request) {
     const wanted = new Map<string, number>();
     for (const i of data.items) wanted.set(i.productId, (wanted.get(i.productId) ?? 0) + i.quantity);
 
+    const onlineOn = await onlinePaymentsEnabled();
+    let quotaInfo = null as { plan: Plan; used: number } | null;
     const order = await prisma.$transaction(async (tx) => {
       const provider = await tx.provider.findUnique({
         where: { id: data.providerId },
-        select: { id: true, user: { select: { isActive: true } } },
+        select: { id: true, acceptedPayments: true, stripeOnboarded: true, user: { select: { isActive: true } } },
       });
       if (!provider || !provider.user.isActive) throw new OrderError("Fornecedor indisponível", 404);
+      const planState = await getPlanState(provider.id);
+      if (!planState.plan.hasEcommerce) throw new OrderError("Este fornecedor ainda não recebe pedidos pelo app. Fale direto com ele pelo telefone ou WhatsApp.", 409);
+      const quota = await orderQuota(provider.id, planState.plan);
+      if (quota.blocked) throw new OrderError("Este fornecedor atingiu o limite de pedidos pelo app neste mês. Fale direto com ele pelo telefone ou WhatsApp.", 409);
+      quotaInfo = { plan: planState.plan, used: quota.used + 1 };
+      if (data.paymentMethod === "ONLINE" && (!onlineOn || !provider.stripeOnboarded)) throw new OrderError("O pagamento online não está disponível para este fornecedor", 400);
+      if (!provider.acceptedPayments.includes(data.paymentMethod)) {
+        throw new OrderError("Este fornecedor não aceita a forma de pagamento escolhida", 400);
+      }
 
       const products = await tx.product.findMany({
         where: { id: { in: [...wanted.keys()] }, providerId: provider.id, isActive: true },
@@ -93,6 +113,7 @@ export async function POST(request: Request) {
           status: "PENDING",
           paymentMethod: data.paymentMethod,
           paymentStatus: "PENDING",
+          extraFee: quota.overLimit && data.paymentMethod === "ONLINE" ? quota.extraFee : 0,
           deliveryAddress: data.deliveryAddress,
           clientNotes: data.clientNotes,
           items: {
@@ -106,10 +127,19 @@ export async function POST(request: Request) {
         },
         include: {
           items: { include: { product: { select: { id: true, name: true, images: true } } } },
-          provider: { select: { tradeName: true, legalName: true, phone: true, whatsapp: true } },
+          provider: { select: { tradeName: true, legalName: true, phone: true, whatsapp: true, pixKey: true } },
         },
       });
     });
+
+    if (quotaInfo) void notifyOrderUsage(order.providerId, quotaInfo.plan, quotaInfo.used);
+    void notify(
+      await providerUserIds(order.providerId),
+      "orders",
+      "Novo pedido recebido",
+      `Pedido ${order.orderNumber} no valor de ${Number(order.totalAmount).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}.`,
+      "/provider/orders"
+    );
 
     return NextResponse.json({ order }, { status: 201 });
   } catch (error) {
@@ -152,7 +182,7 @@ export async function GET(request: Request) {
       include: {
         items: { include: { product: { select: { id: true, name: true, images: true } } } },
         client: { select: { name: true, email: true, phone: true } },
-        provider: { select: { id: true, tradeName: true, legalName: true, phone: true, whatsapp: true } },
+        provider: { select: { id: true, tradeName: true, legalName: true, phone: true, whatsapp: true, pixKey: true } },
         review: { select: { id: true, rating: true } },
       },
       orderBy: { createdAt: "desc" },

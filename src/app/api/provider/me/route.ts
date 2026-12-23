@@ -2,6 +2,9 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { z } from "zod";
 import { requireProvider } from "@/lib/api-auth";
+import { phoneSchema, cepSchema, ufSchema, emptyToUndefined } from "@/lib/br";
+import { getPlanState, effectiveCommission } from "@/lib/plans";
+import { getStripeConfig, onlinePaymentsEnabled } from "@/lib/stripe";
 
 export async function GET() {
   try {
@@ -35,6 +38,8 @@ export async function GET() {
     return NextResponse.json({
       provider: {
         ...provider,
+        onlinePaymentsAvailable: await onlinePaymentsEnabled(),
+        feePercent: await effectiveCommission(await getPlanState(provider.id), (await getStripeConfig())?.feePercent ?? 0),
         avgRating: Math.round(avgRating * 10) / 10,
       },
       memberRole: ctx.memberRole,
@@ -51,8 +56,8 @@ export async function GET() {
 const patchSchema = z.object({
   tradeName: z.string().trim().min(2, "Nome fantasia deve ter no mínimo 2 caracteres").nullable().optional(),
   description: z.string().nullable().optional(),
-  phone: z.string().trim().min(8, "Telefone inválido").optional(),
-  whatsapp: z.string().nullable().optional(),
+  phone: phoneSchema.optional(),
+  whatsapp: z.preprocess((v) => (typeof v === "string" && v.trim() === "" ? null : v), phoneSchema.nullable().optional()),
   website: z.string().nullable().optional(),
   instagram: z.string().nullable().optional(),
   facebook: z.string().nullable().optional(),
@@ -61,10 +66,16 @@ const patchSchema = z.object({
   complement: z.string().nullable().optional(),
   neighborhood: z.string().trim().min(2).optional(),
   city: z.string().trim().min(2).optional(),
-  state: z.string().trim().length(2, "Estado deve ter 2 letras (UF)").optional(),
-  zipCode: z.string().trim().min(8, "CEP inválido").optional(),
+  state: ufSchema.optional(),
+  zipCode: cepSchema.optional(),
   latitude: z.number().min(-90).max(90).optional(),
   longitude: z.number().min(-180).max(180).optional(),
+  acceptedPayments: z
+    .array(z.enum(["CASH_ON_DELIVERY", "PIX", "DEBIT_CARD", "CREDIT_CARD", "ONLINE"]))
+    .min(1, "Aceite ao menos uma forma de pagamento")
+    .transform((a) => [...new Set(a)])
+    .optional(),
+  pixKey: z.preprocess((v) => (typeof v === "string" && v.trim() === "" ? null : v), z.string().trim().min(3, "Chave PIX inválida").max(140, "Chave PIX muito longa").nullable().optional()),
   businessHours: z
     .record(
       z.string(),
@@ -82,6 +93,12 @@ export async function PATCH(request: Request) {
   if (!parsed.success) {
     return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "Dados inválidos" }, { status: 400 });
   }
+  if (parsed.data.acceptedPayments?.includes("ONLINE")) {
+    if (!(await onlinePaymentsEnabled())) return NextResponse.json({ error: "O pagamento online ainda não foi habilitado pelo administrador da plataforma." }, { status: 400 });
+    const me = await prisma.provider.findUnique({ where: { id: ctx.provider.id }, select: { stripeOnboarded: true } });
+    if (!me?.stripeOnboarded) return NextResponse.json({ error: "Conecte e conclua o cadastro da sua conta Stripe antes de ativar o pagamento online." }, { status: 400 });
+  }
+  if (parsed.data.acceptedPayments?.includes("PIX") === false) parsed.data.pixKey = null;
   const provider = await prisma.provider.update({
     where: { id: ctx.provider.id },
     data: parsed.data,

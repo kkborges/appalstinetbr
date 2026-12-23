@@ -46,6 +46,7 @@ export const PAYMENT_METHOD_LABEL = {
   PIX: "PIX (combinar com o fornecedor)",
   DEBIT_CARD: "Cartão de débito na entrega/retirada",
   CREDIT_CARD: "Cartão de crédito na entrega/retirada",
+  ONLINE: "Pagar agora online (cartão/PIX)",
 } as const;
 
 export const brl = (n: number | string) =>

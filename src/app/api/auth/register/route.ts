@@ -4,23 +4,28 @@ import { prisma } from "@/lib/prisma";
 import { z } from "zod";
 import { validateCPF } from "@/lib/utils";
 import { getSettings } from "@/lib/settings";
+import { clientIp, rateLimit, tooManyRequests } from "@/lib/rate-limit";
+import { phoneSchema, cepSchema, ufSchema, emptyToUndefined, onlyDigits as digitsOnly } from "@/lib/br";
 
 const registerSchema = z.object({
   name: z.string().min(3, "Nome deve ter no mínimo 3 caracteres"),
   email: z.string().email("Email inválido"),
   password: z.string().min(6, "Senha deve ter no mínimo 6 caracteres"),
-  phone: z.string().optional(),
-  document: z.string().optional(),
+  phone: z.preprocess(emptyToUndefined, phoneSchema.optional()),
+  document: z.preprocess(emptyToUndefined, z.string().optional()),
   role: z.enum(["CLIENT"]).default("CLIENT"), // fornecedores usam /api/auth/register-provider
 });
 
 export async function POST(request: Request) {
   try {
+    const rl = rateLimit(`register:${clientIp(request.headers)}`, 10, 60 * 60_000);
+    if (!rl.ok) return tooManyRequests(rl.retryAfter, "Muitos cadastros deste endereço. Tente novamente mais tarde.");
     if (!(await getSettings()).allowRegistration) {
       return NextResponse.json({ error: "Novos cadastros estão temporariamente desativados." }, { status: 403 });
     }
     const body = await request.json();
     const validatedData = registerSchema.parse(body);
+    if (validatedData.document) validatedData.document = digitsOnly(validatedData.document);
 
     // Validate CPF if provided
     if (validatedData.document && !validateCPF(validatedData.document)) {

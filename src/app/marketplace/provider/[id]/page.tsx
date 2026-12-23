@@ -36,6 +36,7 @@ interface ProviderPublic {
   whatsapp: string | null;
   website: string | null;
   isVerified: boolean;
+  canOrder?: boolean;
   avgRating: number;
   reviewsCount: number;
   categories: { category: { id: string; name: string; icon: string | null } }[];
@@ -267,6 +268,8 @@ export default function ProviderPage({ params }: { params: Promise<{ id: string 
                     <p className="mb-3 line-clamp-2 text-sm text-gray-600">{product.description}</p>
                     {soldOut ? (
                       <span className="inline-block rounded bg-gray-200 px-2 py-1 text-xs font-medium text-gray-700">Esgotado</span>
+                    ) : provider.canOrder === false ? (
+                      <p className="text-xs text-gray-500">Peça direto com o fornecedor pelo telefone ou WhatsApp.</p>
                     ) : (
                       <div className="flex items-center gap-2">
                         <div className="flex items-center rounded-md border">

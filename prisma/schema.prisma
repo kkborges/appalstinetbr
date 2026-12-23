@@ -21,6 +21,7 @@ enum UserRole {
   PROVIDER
   ADMIN
   FISCAL
+  SELLER // vendedor parceiro (indica fornecedores e recebe comissão)
 }
 
 enum OrderStatus {
@@ -46,6 +47,7 @@ enum PaymentMethod {
   DEBIT_CARD
   PIX
   CASH_ON_DELIVERY
+  ONLINE // pago agora pelo gateway (Stripe Checkout)
 }
 
 enum SubscriptionStatus {
@@ -92,6 +94,9 @@ model User {
   isActive      Boolean   @default(true)
   image         String?
 
+  // Preferências de aviso: { orders, reviews, system } (padrão: tudo ligado)
+  notificationPrefs Json?
+
   // Geolocation - usando Unsupported para PostGIS
   latitude      Float?
   longitude     Float?
@@ -110,6 +115,11 @@ model User {
   notifications    Notification[]
   verifications    Verification[]  @relation("FiscalVerifications")
   operatorOf       ProviderUser[]
+  passwordResets   PasswordReset[]
+  pushSubscriptions PushSubscription[]
+  sellerProfile    SellerProfile?
+  referredProviders Provider[]      @relation("SellerReferrals")
+  commissions      Commission[]
 
   @@index([email])
   @@index([role])
@@ -196,6 +206,19 @@ model Provider {
 
   // Business hours (JSON format)
   businessHours Json?
+
+  // Formas de pagamento aceitas (pagamento é combinado direto com o fornecedor) e chave PIX exibida ao cliente
+  acceptedPayments PaymentMethod[] @default([CASH_ON_DELIVERY, PIX, DEBIT_CARD, CREDIT_CARD])
+  pixKey           String?
+
+  // Stripe Connect (conta Express do fornecedor): recebe os pagamentos online direto, menos a comissão da plataforma
+  // Vendedor parceiro que trouxe este fornecedor (atribuído no cadastro pelo código/link)
+  sellerId         String?
+  referredBy       User?    @relation("SellerReferrals", fields: [sellerId], references: [id], onDelete: SetNull)
+  commissions      Commission[]
+
+  stripeAccountId  String?  @unique
+  stripeOnboarded  Boolean  @default(false) // cobranças habilitadas na conta Stripe
 
   // Verification
   isVerified       Boolean   @default(false)
@@ -359,6 +382,8 @@ model Order {
   paymentMethod   PaymentMethod
   paymentStatus   PaymentStatus @default(PENDING)
   paymentId       String?       // Gateway payment ID
+  platformFee     Decimal?      @db.Decimal(10, 2) // comissão da plataforma (pagamento online)
+  extraFee        Decimal       @default(0) @db.Decimal(10, 2) // taxa por pedido acima do limite do plano (cobrada só no pagamento online)
 
   // Delivery
   deliveryAddress Json
@@ -517,6 +542,11 @@ model Plan {
   maxCampaignsPerMonth Int  @default(0)
   hasAdvancedReports Boolean @default(false)
 
+  // Pedidos pelo app: limite mensal (0 = ilimitado), comissão sobre pagamento online e taxa por pedido acima do limite (0 = bloqueia)
+  maxOrdersPerMonth  Int     @default(0)
+  commissionPercent  Decimal @default(0) @db.Decimal(5, 2)
+  extraOrderFee      Decimal @default(0) @db.Decimal(10, 2)
+
   // Status
   isActive     Boolean  @default(true)
   order        Int      @default(0)
@@ -545,6 +575,7 @@ model Subscription {
 
   // Payment gateway
   subscriptionId  String?            // Gateway subscription ID
+  stripeCustomerId String?           // Cliente no Stripe (portal de cobrança)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -638,4 +669,103 @@ model SystemSetting {
   updatedBy String?
 
   @@map("system_settings")
+}
+
+// ============================================
+// INTEGRAÇÕES (SMTP, gateway de pagamento, armazenamento de imagens)
+// ============================================
+model IntegrationConfig {
+  key         String   @id // "smtp" | "payment" | "storage"
+  config      Json     @default("{}") // campos não secretos
+  secrets     String?  @db.Text // JSON criptografado (AES-256-GCM) com senhas/tokens; nunca devolvido pela API
+  updatedById String?
+  updatedAt   DateTime @updatedAt
+
+  @@map("integration_configs")
+}
+
+model PasswordReset {
+  id        String   @id @default(cuid())
+  userId    String
+  tokenHash String   @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("password_resets")
+}
+
+// ============================================
+// NOTIFICAÇÕES PUSH (Web Push / VAPID)
+// ============================================
+model PushSubscription {
+  id        String   @id @default(cuid())
+  userId    String
+  endpoint  String   @unique @db.Text
+  p256dh    String
+  auth      String
+  userAgent String?
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("push_subscriptions")
+}
+
+// ============================================
+// VENDEDORES PARCEIROS E COMISSÕES
+// ============================================
+enum CommissionType {
+  ACTIVATION   // bônus fixo quando o fornecedor é "ativado" (produtos cadastrados)
+  SUBSCRIPTION // percentual sobre mensalidades pagas
+}
+
+enum CommissionStatus {
+  PENDING   // gerada pelo sistema, aguardando conferência
+  APPROVED  // conferida pelo admin, a pagar
+  PAID
+  CANCELLED
+}
+
+model SellerProfile {
+  id                String   @id @default(cuid())
+  userId            String   @unique
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  code              String   @unique // aparece no link/QR (ex.: MARIA-K7Q2)
+  isActive          Boolean  @default(true)
+  commissionPercent Decimal? @db.Decimal(5, 2)  // sobrescreve o padrão da plataforma
+  activationBounty  Decimal? @db.Decimal(10, 2) // sobrescreve o padrão da plataforma
+  pixKey            String?
+  notes             String?  @db.Text
+  visits            Int      @default(0) // aberturas do link/QR (aproximado)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@map("seller_profiles")
+}
+
+model Commission {
+  id         String           @id @default(cuid())
+  sellerId   String
+  seller     User             @relation(fields: [sellerId], references: [id], onDelete: Cascade)
+  providerId String
+  provider   Provider         @relation(fields: [providerId], references: [id], onDelete: Cascade)
+  type       CommissionType
+  status     CommissionStatus @default(PENDING)
+  amount     Decimal          @db.Decimal(10, 2)
+  baseAmount Decimal?         @db.Decimal(10, 2) // valor da mensalidade que originou (SUBSCRIPTION)
+  percent    Decimal?         @db.Decimal(5, 2)
+  reference  String           // "activation" ou id da cobrança — garante que não duplica
+  note       String?
+  createdAt  DateTime         @default(now())
+  approvedAt DateTime?
+  paidAt     DateTime?
+
+  @@unique([providerId, type, reference])
+  @@index([sellerId, status])
+  @@map("commissions")
 }

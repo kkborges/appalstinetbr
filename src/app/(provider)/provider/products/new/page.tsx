@@ -69,11 +69,10 @@ export default function NewProductPage() {
           body: formData,
         });
 
+        const data = await response.json().catch(() => ({}));
         if (!response.ok) {
-          throw new Error("Erro ao fazer upload");
+          throw new Error(data.error || "Erro ao fazer upload");
         }
-
-        const data = await response.json();
         uploadedUrls.push(data.url);
       }
 
@@ -85,7 +84,7 @@ export default function NewProductPage() {
     } catch (error) {
       toast({
         title: "Erro no upload",
-        description: "Não foi possível fazer upload das imagens",
+        description: (error as Error).message || "Não foi possível fazer upload das imagens",
         variant: "destructive",
       });
     } finally {
@@ -102,10 +101,6 @@ export default function NewProductPage() {
     setIsSubmitting(true);
 
     try {
-      if (images.length === 0) {
-        throw new Error("Adicione pelo menos uma imagem");
-      }
-
       const response = await fetch("/api/products", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -310,7 +305,7 @@ export default function NewProductPage() {
 
               {/* Images */}
               <div>
-                <Label>Imagens * (até 10)</Label>
+                <Label>Imagens (opcional, até 10)</Label>
                 <div className="mt-2">
                   <label className="cursor-pointer">
                     <div className="border-2 border-dashed rounded-lg p-8 text-center hover:bg-gray-50">
