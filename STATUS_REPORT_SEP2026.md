@@ -4,6 +4,15 @@
 **Código avaliado:** commit `b1d858b`, branch padrão `claude/location-marketplace-app-01GqWkEf4C18pCCZESiF7qoR`.
 Este arquivo está na branch `claude/project-status-review-011h7VajbUxA6xRqfqcDdTxt`, que está 22 commits atrás.
 
+## Atualização após o relatório (23/12/2026)
+
+Commit `28abe62` nesta branch: Next.js 16.5.3 e next-auth 4.24.15, mais correções do `npm audit fix`.
+Compilação e o mesmo fluxo via API passaram. Não há mais alertas críticos. Restam 4 entradas altas no `npm audit`,
+originadas em `zod` e `nodemailer`, que pedem troca de versão principal.
+A branch já inclui o código avaliado (`b1d858b`). **A produção não foi atualizada.**
+O CI não está rodando: o GitHub informa que a conta está bloqueada por problema de cobrança.
+As seções abaixo descrevem o estado anterior a esta atualização.
+
 ## Resumo
 
 O produto está funcional no núcleo (cadastro, busca, pedido, avaliação, painéis, planos, vendedores).
