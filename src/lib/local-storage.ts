@@ -1,4 +1,5 @@
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+// src/lib/local-storage.ts
+import { mkdir, readFile, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { randomBytes } from "node:crypto";
 
@@ -35,5 +36,22 @@ export async function readLocalImage(name: string): Promise<{ data: Buffer; mime
     return type ? { data, mime: type.mime } : null;
   } catch {
     return null;
+  }
+}
+
+/** Nome do arquivo local a partir da URL pública (/api/uploads/<nome>), ou null se não for um upload local. */
+export function localNameFromUrl(url: string | null | undefined): string | null {
+  if (!url) return null;
+  const m = /^\/api\/uploads\/([^/?#]+)$/.exec(url);
+  return m && NAME_RE.test(m[1]) ? m[1] : null;
+}
+
+/** Apaga um upload local (ignora se não existir). Usado ao trocar ou remover a foto de perfil. */
+export async function deleteLocalImage(name: string): Promise<void> {
+  if (!NAME_RE.test(name)) return; // bloqueia path traversal
+  try {
+    await unlink(path.join(UPLOAD_DIR, name));
+  } catch {
+    /* arquivo já removido */
   }
 }
