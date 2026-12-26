@@ -39,3 +39,9 @@ export interface AccountProfile {
   image: string | null;
   createdAt: string;
 }
+
+/** Pedidos nesses estados impedem excluir a conta (o fornecedor ainda precisa entregar ou receber). */
+export const OPEN_ORDER_STATUSES = ["PENDING", "CONFIRMED", "PREPARING", "READY_FOR_PICKUP", "IN_TRANSIT"] as const;
+
+/** Texto que o cliente digita para confirmar a exclusão. */
+export const DELETE_CONFIRM_WORD = "EXCLUIR";

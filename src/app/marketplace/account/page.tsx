@@ -4,12 +4,13 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Bell, MapPin, ShieldCheck, UserRound } from "lucide-react";
+import { Bell, Lock, MapPin, ShieldCheck, UserRound } from "lucide-react";
 import { ClientHeader } from "@/components/client-header";
 import { ProfileSection } from "@/components/account/profile-section";
 import { AddressesSection } from "@/components/account/addresses-section";
 import { SecuritySection } from "@/components/account/security-section";
 import { NotificationsSection } from "@/components/account/notifications-section";
+import { PrivacySection } from "@/components/account/privacy-section";
 import { cn } from "@/lib/utils";
 
 /** Abas da "Minha conta" do cliente. Cada módulo novo entra aqui. */
@@ -18,6 +19,7 @@ const TABS = [
   { key: "enderecos", label: "Endereços", icon: MapPin, Section: AddressesSection },
   { key: "seguranca", label: "Segurança", icon: ShieldCheck, Section: SecuritySection },
   { key: "avisos", label: "Avisos", icon: Bell, Section: NotificationsSection },
+  { key: "privacidade", label: "Privacidade", icon: Lock, Section: PrivacySection },
 ] as const;
 
 type TabKey = (typeof TABS)[number]["key"];
