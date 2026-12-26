@@ -250,3 +250,9 @@ Durante o teste não há mensalidade. A comissão sobre pagamento online é 0% n
 
 ## Impressão (cartaz, panfleto, cartão, folder)
 As páginas de impressão usam `PrintRoot` (`src/components/print-sheet.tsx`) + regras em `globals.css`: só a peça aparece, sem margens do navegador, tamanho de papel definido (cartaz A4, panfleto A5 ou 2 por A4 paisagem, cartão A4 com 10, folder A4 paisagem frente e verso) e cores de fundo ligadas. A logo vai em vetor completo (`public/brand/hq`). Na janela de impressão: margens “nenhuma” e escala 100%.
+
+## Minha conta do cliente
+
+Dados pessoais, endereços salvos, segurança, avisos e privacidade (baixar dados e excluir conta) em
+`/marketplace/account`. O que mudou, a migração nova e o passo a passo de publicação estão em
+[docs/DEPLOY_MINHA_CONTA.md](docs/DEPLOY_MINHA_CONTA.md).
