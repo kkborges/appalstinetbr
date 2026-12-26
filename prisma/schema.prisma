@@ -1,3 +1,4 @@
+// prisma/schema.prisma
 // This is your Prisma schema file,
 // learn more about it in the docs: https://pris.ly/d/prisma-schema
 
@@ -120,11 +121,35 @@ model User {
   sellerProfile    SellerProfile?
   referredProviders Provider[]      @relation("SellerReferrals")
   commissions      Commission[]
+  addresses        Address[]
 
   @@index([email])
   @@index([role])
   @@index([document])
   @@map("users")
+}
+
+// Endereços salvos do cliente ("Minha conta" > Endereços). O pedido continua copiando o endereço
+// para Order.deliveryAddress, então apagar ou editar um endereço não muda pedidos antigos.
+model Address {
+  id           String   @id @default(cuid())
+  userId       String
+  label        String?  // apelido, ex.: "Casa", "Trabalho"
+  street       String
+  number       String
+  complement   String?
+  neighborhood String
+  city         String
+  state        String   // UF
+  zipCode      String   // 00000-000
+  isDefault    Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("addresses")
 }
 
 model Account {

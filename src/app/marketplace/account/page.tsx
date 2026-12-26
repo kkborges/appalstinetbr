@@ -4,13 +4,17 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { UserRound } from "lucide-react";
+import { MapPin, UserRound } from "lucide-react";
 import { ClientHeader } from "@/components/client-header";
 import { ProfileSection } from "@/components/account/profile-section";
+import { AddressesSection } from "@/components/account/addresses-section";
 import { cn } from "@/lib/utils";
 
 /** Abas da "Minha conta" do cliente. Cada módulo novo entra aqui. */
-const TABS = [{ key: "dados", label: "Meus dados", icon: UserRound, Section: ProfileSection }] as const;
+const TABS = [
+  { key: "dados", label: "Meus dados", icon: UserRound, Section: ProfileSection },
+  { key: "enderecos", label: "Endereços", icon: MapPin, Section: AddressesSection },
+] as const;
 
 type TabKey = (typeof TABS)[number]["key"];
 
