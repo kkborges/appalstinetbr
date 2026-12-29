@@ -1,3 +1,4 @@
+// src/lib/auth.ts
 import { NextAuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import GoogleProvider from "next-auth/providers/google";
@@ -128,9 +129,19 @@ export const authOptions: NextAuthOptions = {
         token.role = current.role;
       }
 
-      // Update token if session is updated
-      if (trigger === "update" && session) {
-        token = { ...token, ...session };
+      // Atualização da sessão (useSession().update): NUNCA copia dados vindos do navegador para o token,
+      // porque o cliente controla esse conteúdo.
+      // Só relê do banco o nome e a foto, que são os únicos campos que a "Minha conta" altera.
+      if (trigger === "update" && token.id) {
+        void session; // conteúdo enviado pelo cliente é ignorado de propósito
+        const fresh = await prisma.user.findUnique({
+          where: { id: token.id as string },
+          select: { name: true, image: true },
+        });
+        if (fresh) {
+          token.name = fresh.name;
+          token.picture = fresh.image ?? null;
+        }
       }
 
       return token;

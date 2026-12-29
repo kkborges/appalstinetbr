@@ -1,3 +1,4 @@
+// src/app/api/auth/forgot-password/route.ts
 import { NextResponse } from "next/server";
 import { createHash, randomBytes } from "node:crypto";
 import { z } from "zod";
@@ -22,8 +23,14 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "A recuperação por e-mail não está disponível. Peça ao administrador para redefinir sua senha." }, { status: 503 });
   }
 
-  const user = await prisma.user.findUnique({ where: { email }, select: { id: true, isActive: true, password: true } });
-  if (user?.isActive && user.password) {
+  const user = await prisma.user.findUnique({
+    where: { email },
+    select: { id: true, isActive: true, password: true, _count: { select: { accounts: true } } },
+  });
+  // Quem entrou só pelo Google/Facebook (sem senha) também recebe o link, para CRIAR uma senha.
+  // O link vai para o e-mail da conta, então só o dono do e-mail consegue usá-lo.
+  const createsPassword = !!user && !user.password && user._count.accounts > 0;
+  if (user?.isActive && (user.password || createsPassword)) {
     const token = randomBytes(32).toString("hex");
     await prisma.$transaction([
       prisma.passwordReset.deleteMany({ where: { userId: user.id } }),
@@ -32,10 +39,17 @@ export async function POST(request: Request) {
       }),
     ]);
     const base = (process.env.NEXTAUTH_URL || "").replace(/\/$/, "");
-    void sendMail(email, "Redefinição de senha", "Recebemos um pedido para redefinir a sua senha. O link vale por 1 hora. Se não foi você, ignore este e-mail.", {
-      url: `${base}/auth/reset-password?token=${token}`,
-      label: "Redefinir senha",
-    });
+    void sendMail(
+      email,
+      createsPassword ? "Criação de senha" : "Redefinição de senha",
+      createsPassword
+        ? "Recebemos um pedido para criar uma senha para a sua conta, que hoje entra pelo Google ou Facebook. O link vale por 1 hora. Se não foi você, ignore este e-mail."
+        : "Recebemos um pedido para redefinir a sua senha. O link vale por 1 hora. Se não foi você, ignore este e-mail.",
+      {
+        url: `${base}/auth/reset-password?token=${token}`,
+        label: createsPassword ? "Criar senha" : "Redefinir senha",
+      }
+    );
   }
   return NextResponse.json({ message: GENERIC });
 }

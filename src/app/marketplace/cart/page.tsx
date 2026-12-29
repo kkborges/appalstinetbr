@@ -1,3 +1,4 @@
+// src/app/marketplace/cart/page.tsx
 "use client";
 
 import { useEffect, useState } from "react";
@@ -15,7 +16,8 @@ import { useSiteSettings } from "@/lib/use-site-settings";
 import { api } from "@/lib/api-client";
 import { brl, PAYMENT_METHOD_LABEL } from "@/lib/orders";
 import { Minus, Plus, Trash2, Loader2, ShoppingCart, AlertTriangle } from "lucide-react";
-import { PhoneInput, DocumentInput, UfInput, CepInput } from "@/components/ui/masked-inputs";
+import { AddressFields } from "@/components/account/address-fields";
+import { formatAddress, type SavedAddress } from "@/lib/address";
 
 interface PublicProduct {
   id: string;
@@ -45,8 +47,40 @@ export default function CartPage() {
   const [notes, setNotes] = useState("");
   const [accepted, setAccepted] = useState<(keyof typeof PAYMENT_METHOD_LABEL)[] | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  // Endereços salvos em "Minha conta": o padrão já vem escolhido; "new" = digitar outro
+  const [saved, setSaved] = useState<SavedAddress[]>([]);
+  const [chosen, setChosen] = useState<string>("new");
+  const [saveNew, setSaveNew] = useState(true);
 
   useEffect(() => setMounted(true), []);
+
+  const isClient = session?.user?.role === "CLIENT";
+  useEffect(() => {
+    if (!isClient) return;
+    let cancelled = false;
+    api<{ addresses: SavedAddress[] }>("/api/account/addresses")
+      .then(({ addresses }) => {
+        if (cancelled) return;
+        setSaved(addresses);
+        const def = addresses.find((a) => a.isDefault) ?? addresses[0];
+        if (def) choose(def.id, addresses);
+      })
+      .catch(() => {}); // sem endereços salvos, o cliente digita como antes
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isClient]);
+
+  function choose(id: string, list: SavedAddress[] = saved) {
+    setChosen(id);
+    const a = list.find((x) => x.id === id);
+    setAddress(
+      a
+        ? { street: a.street, number: a.number, complement: a.complement ?? "", neighborhood: a.neighborhood, city: a.city, state: a.state, zipCode: a.zipCode }
+        : emptyAddress
+    );
+  }
 
   const providerId = items[0]?.providerId;
 
@@ -118,6 +152,10 @@ export default function CartPage() {
         },
       });
       clearCart();
+      // Guarda o endereço digitado em "Minha conta" (não impede o pedido se falhar; o servidor não duplica endereço igual)
+      if (chosen === "new" && saveNew) {
+        await api("/api/account/addresses", { method: "POST", body: { ...address, label: "" } }).catch(() => {});
+      }
       if (payment === "ONLINE") {
         try {
           const { url } = await api<{ url: string }>(`/api/orders/${order.id}/pay`, { method: "POST" });
@@ -134,8 +172,6 @@ export default function CartPage() {
       setSubmitting(false);
     }
   };
-
-  const set = (k: keyof typeof emptyAddress) => (e: React.ChangeEvent<HTMLInputElement>) => setAddress({ ...address, [k]: e.target.value });
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -239,33 +275,34 @@ export default function CartPage() {
                   ) : (
                     <form onSubmit={submit} className="space-y-3">
                       <p className="text-sm font-medium text-gray-700">Endereço de entrega</p>
-                      <Field label="Rua">
-                        <Input required minLength={2} value={address.street} onChange={set("street")} />
-                      </Field>
-                      <div className="grid grid-cols-2 gap-3">
-                        <Field label="Número">
-                          <Input required value={address.number} onChange={set("number")} />
+                      {saved.length > 0 && (
+                        <Field label="Entregar em">
+                          <select value={chosen} onChange={(e) => choose(e.target.value)} className="w-full rounded-md border border-gray-300 px-3 py-2">
+                            {saved.map((a) => (
+                              <option key={a.id} value={a.id}>
+                                {(a.label ? `${a.label}: ` : "") + formatAddress(a)}
+                              </option>
+                            ))}
+                            <option value="new">Outro endereço</option>
+                          </select>
                         </Field>
-                        <Field label="Complemento">
-                          <Input value={address.complement} onChange={set("complement")} />
-                        </Field>
-                      </div>
-                      <Field label="Bairro">
-                        <Input required minLength={2} value={address.neighborhood} onChange={set("neighborhood")} />
-                      </Field>
-                      <div className="grid grid-cols-3 gap-3">
-                        <div className="col-span-2">
-                          <Field label="Cidade">
-                            <Input required minLength={2} value={address.city} onChange={set("city")} />
-                          </Field>
-                        </div>
-                        <Field label="UF">
-                          <UfInput required minLength={2} value={address.state} onValue={(v) => setAddress((a) => ({ ...a, state: v }))} />
-                        </Field>
-                      </div>
-                      <Field label="CEP">
-                        <CepInput required minLength={9} value={address.zipCode} onValue={(v) => setAddress((a) => ({ ...a, zipCode: v }))} onAddress={(x) => setAddress((a) => ({ ...a, street: x.street || a.street, neighborhood: x.neighborhood || a.neighborhood, city: x.city || a.city, state: x.state || a.state }))} />
-                      </Field>
+                      )}
+                      {chosen === "new" ? (
+                        <>
+                          <AddressFields value={address} onChange={setAddress} />
+                          <label className="flex items-center gap-2 text-sm text-gray-700">
+                            <input type="checkbox" checked={saveNew} onChange={(e) => setSaveNew(e.target.checked)} />
+                            Salvar este endereço na minha conta
+                          </label>
+                        </>
+                      ) : (
+                        <p className="text-xs text-gray-500">
+                          CEP {address.zipCode}.{" "}
+                          <Link href="/marketplace/account?aba=enderecos" className="text-blue-600 hover:underline">
+                            Gerenciar endereços
+                          </Link>
+                        </p>
+                      )}
                       <Field label="Forma de pagamento" hint="O pagamento é feito diretamente ao fornecedor, na entrega ou retirada.">
                         <select value={payment} onChange={(e) => setPayment(e.target.value as keyof typeof PAYMENT_METHOD_LABEL)} className="w-full rounded-md border border-gray-300 px-3 py-2">
                           {Object.entries(PAYMENT_METHOD_LABEL).filter(([k]) => (accepted ? (accepted as string[]).includes(k) : k !== "ONLINE")).map(([k, v]) => (
